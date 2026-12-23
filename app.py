@@ -3,7 +3,21 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request, HTTPException
 from fastapi.responses import StreamingResponse, FileResponse, JSONResponse
 from pydantic import BaseModel, Field
-from commerce import Profile, tx, state, user, digest, mcp, db
+import httpx
+from commerce import (
+    centres,
+    restaurants,
+    dishes,
+    safe,
+    save_cart,
+    Profile,
+    tx,
+    state,
+    user,
+    digest,
+    mcp,
+    db,
+)
 from genie import respond, invoke
 
 remote = mcp.streamable_http_app()
@@ -123,14 +137,16 @@ def logout(request: Request):
 @app.get("/api/profile")
 def profile():
     with tx() as c:
-        return state(c)[0]
+        return Profile.model_validate_json(
+            c.execute("select profile from users where id=?", (user.get(),)).fetchone()[0]
+        )
 
 
 @app.put("/api/profile")
 def update(p: Profile):
     with tx() as c:
         c.execute(
-            "update users set profile=?,ticket=null,cart='{}',extra=0 where id=?",
+            "update users set profile=?,ticket=null,cart='{}',extra=0,proposal=null,invite=null,rules=null where id=?",
             (p.model_dump_json(), user.get()),
         )
     return p
@@ -196,6 +212,107 @@ async def events(oid: str):
         media_type="text/event-stream",
         headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
     )
+
+
+@app.post("/api/invite")
+def invite(revoke: bool = False):
+    key = None if revoke else secrets.token_urlsafe(24)
+    until = int(time.time()) + 1800
+    with tx() as c:
+        c.execute(
+            "update users set invite=?, invite_until=? where id=?",
+            (digest(key) if key else None, until, user.get()),
+        )
+    return {"key": key, "expires_at": until}
+
+
+class Contribution(BaseModel):
+    key: str = Field(min_length=30, max_length=48)
+    query: str = Field("", max_length=80)
+    dish_id: str | None = None
+    quantity: int = Field(1, ge=1, le=10)
+
+
+@app.post("/api/group")
+def group_edit(data: Contribution):
+    """A capability permits additions only. Neither the host's address nor a checkout ticket leaves this route."""
+    with tx() as c:
+        guest, _ = state(c)
+        owner = c.execute(
+            "select id from users where invite=? and cast(invite_until as integer)>?",
+            (digest(data.key), time.time()),
+        ).fetchone()
+        if not owner:
+            raise HTTPException(410, "Link closed or expired.")
+        token = user.set(owner[0])
+        try:
+            host, bag = state(c)
+
+            def eligible(d):
+                r = restaurants[d.restaurant_id]
+                return r.is_open and r.city == host.city and safe(d, host) and safe(d, guest)
+
+            if not data.dish_id:
+                matches = [
+                    d for d in dishes.values() if eligible(d) and data.query.lower() in d.name.lower()
+                ]
+                matches.sort(key=lambda d: (d.price, -d.rating))
+                return dict(city=host.city, choices=matches[:24])
+            d = dishes.get(data.dish_id)
+            if not d or not eligible(d):
+                raise HTTPException(400, "This item cannot be added.")
+            if sum(bag.values()) + data.quantity > 100:
+                raise HTTPException(400, "Group cart limit reached.")
+            bag[d.id] = bag.get(d.id, 0) + data.quantity
+            save_cart(c, host, bag)
+            return dict(added=d.name, quantity=data.quantity)
+        finally:
+            user.reset(token)
+
+
+@app.post("/api/clear")
+def clear():
+    with tx() as c:
+        c.execute(
+            "update users set cart='{}',ticket=null,extra=0,proposal=null,rules=null,invite=null where id=?",
+            (user.get(),),
+        )
+    return {"cleared": True}
+
+
+weather_cache = {}
+
+
+@app.get("/api/weather")
+async def weather():
+    # Only public city-centre coordinates, never customer coordinates.
+    with tx() as c:
+        p, _ = state(c)
+    city = p.city
+    temp, rain = None, None
+    if city not in weather_cache or weather_cache[city][0] < time.time():
+        try:
+            lat, lng = centres[city]
+            async with httpx.AsyncClient(timeout=4) as client:
+                res = await client.get(
+                    "https://api.open-meteo.com/v1/forecast",
+                    params={
+                        "latitude": lat,
+                        "longitude": lng,
+                        "current": "temperature_2m,precipitation",
+                    },
+                )
+                now = res.raise_for_status().json()["current"]
+                weather_cache[city] = (
+                    time.time() + 900,
+                    float(now["temperature_2m"]),
+                    float(now["precipitation"]),
+                )
+        except (httpx.HTTPError, ValueError, KeyError, TypeError):
+            pass
+    if weather_cache.get(city, [0])[0] > time.time():
+        _, temp, rain = weather_cache[city]
+    return dict(city=city, temp=temp, rain=rain)
 
 
 app.mount("/", remote)

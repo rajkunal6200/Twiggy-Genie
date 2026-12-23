@@ -12,13 +12,17 @@ The model or chat client cannot determine whether an old quote is still current.
 
 ## Ask or act
 
-The planner handles a bounded set of English and Hinglish expressions with standard library regex, menu vocabulary and current cart context. An ambiguous edit asks for one dish. A clear food request runs constrained search, changes the cart and previews. A standalone yes needs the current ticket. A suggestion leaves the basket alone. A refusal preserves the cart. A new chat turn can use cart state, but arbitrary conversation history is not interpreted. Set enduring exclusions in the profile. Free-text constraints apply to the parsed request only.
+The planner handles a bounded set of English and Hinglish expressions with standard library regex, menu vocabulary and current cart context. An ambiguous edit asks for one dish. A clear food request runs constrained search, changes the cart and previews. A yes can accept a proposed substitute for preview. Placing the order requires a new yes bound to the active ticket. A suggestion leaves the basket alone. A refusal preserves the cart. A new chat turn can use cart state, but arbitrary conversation history is not interpreted. Set enduring exclusions in the profile. Recognized allergen and diet restrictions are stored with the active cart. Price and ETA limits apply to the parsed request. A batch goes through one add_to_cart transaction with an expected basket and one final validation pass. Failed lines roll back every change.
+
+A group link is a random, revocable, 30-minute capability in a URL fragment. Only its digest is stored. The group endpoint validates both users’ restrictions and returns a short receipt. It never returns the host’s address, bearer, cart ticket or order controls. An addition invalidates the active quote. The host polls for changes while the sharing panel is active. The invite expires on checkout, clearing or profile change.
+
+An optional local Ollama adapter allows only search_restaurants with a validated menu query. The deployed parser works independently of a model. No catalogue description is passed to it.
 
 Profile diet and allergens always take precedence. Jain means vegetarian and Jain-friendly, eggetarian permits egg and vegetarian, nonveg permits all types. Unsupported profile allergens block selection. The simulator relies on supplied allergen labels and cannot establish real food safety. The catalogue loader discards descriptions, including hostile text. For an ETA, compute great-circle distance in km, multiply by 2.5 minutes/km, round up and add preparation minutes. Parallel items use the longest ETA. The dataset is_open flag controls availability. There are no extra fees.
 
 ## Failure and change
 
-The first evaluation exposed a false chicken biryani match in Delhi. The search combined restaurant and dish names, so “Biryani” in a restaurant name could satisfy one word and chicken in the dish another. Search now requires a match within one field and Genie verifies dish words on the selected item. The new behavior declines that request and still counts it as a miss because no correct local dish exists.
+The first evaluation exposed a false chicken biryani match in Delhi. The search combined restaurant and dish names, so “Biryani” in a restaurant name could satisfy one word and chicken in the dish another. Search now requires a match within one field and Genie verifies dish words on the selected item. The new behavior offers a chicken alternative without modifying the cart and still counts it as a miss because no correct local dish exists.
 
 ## 20-minute demo plan
 

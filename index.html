@@ -705,6 +705,33 @@
       <div id="lines"></div>
       <div id="totals"></div>
       <div id="profile" class="profile"></div>
+      <div id="shareTools" style="margin-top: 14px"></div>
+      <details style="margin-top: 12px">
+        <summary style="cursor: pointer">Weather picks & voice</summary>
+        <label
+          >Local weather<select id="conditions">
+            <option value="">Use city weather</option>
+            <option>Hot</option>
+            <option>Rainy</option>
+            <option>Cool</option>
+          </select></label
+        >
+        <button class="outline wide" onclick="weatherPick()">
+          Find a weather pick
+        </button>
+        <small
+          >City weather by
+          <a href="https://open-meteo.com/" target="_blank" rel="noopener"
+            >Open-Meteo</a
+          ></small
+        >
+        <label
+          >Speech language<select id="speechLang">
+            <option value="en-IN">English / Hinglish</option>
+            <option value="hi-IN">हिन्दी</option>
+          </select></label
+        >
+      </details>
       <hr />
       <div class="row spread">
         <button class="outline" onclick="ask('track order')">Track order</button
@@ -715,6 +742,26 @@
       </p>
     </aside>
   </main>
+  <dialog id="groupDialog">
+    <div class="row spread">
+      <h2>Group order</h2>
+      <button onclick="el('groupDialog').close()">✕</button>
+    </div>
+    <p class="muted">
+      Add to your friend’s cart. Only the host can place this order. Check
+      allergen labels first.
+    </p>
+    <form id="groupForm" class="row">
+      <label
+        >Search dishes<input
+          id="groupSearch"
+          maxlength="80"
+          placeholder="Try dosa" /></label
+      ><button class="primary">Find</button>
+    </form>
+    <p id="groupStatus" role="status"></p>
+    <div id="groupChoices"></div>
+  </dialog>
   <dialog id="modal">
     <div class="row spread">
       <h2 id="heading"></h2>
@@ -970,7 +1017,10 @@
             "warn",
           ),
         );
-      b.append(btn("Review order →", () => ask("preview"), "wide primary"));
+      b.append(
+        btn("Review order →", () => ask("preview"), "wide primary"),
+        btn("Clear cart", clearCart, "wide"),
+      );
     }
     async function change(d, n) {
       if (busy) return;
@@ -1151,8 +1201,20 @@
           );
           box.append(actions);
         }
-        if (result.suggestion)
-          box.append(btn("+ Add", () => change(result.suggestion), "accent"));
+        if(result.kind==="budget_review"){
+          const actions=node("div","","row decision")
+          actions.append(btn("Show up to ₹"+result.minimum,()=>ask("show options up to ₹"+result.minimum),"primary"),btn("No",()=>ask("no"),"outline"))
+          box.append(actions)
+        }
+        if (result.suggestions) {
+          let actions = node("div", "", "row decision");
+          actions.append(
+            btn("Add & review", () => ask("add suggestion"), "primary"),
+            btn("No thanks", () => ask("no"), "outline"),
+          );
+          box.append(actions);
+        }
+        if (result.kind === "placed") endSharing();
         if (result.order)
           follow(result.order).catch((e) => {
             if (e.name !== "AbortError") notice("Tracking interrupted");
@@ -1172,15 +1234,196 @@
     };
     el("mic").onclick = () => {
       let Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!Speech) return notice("Voice input unavailable in this browser");
+      if (!Speech)
+        return notice(
+          "Use your keyboard microphone for dictation in this browser.",
+        );
       let s = new Speech();
-      s.lang = "en-IN";
+      s.lang = val("speechLang");
       s.onresult = (e) => ask(e.results[0][0].transcript, true);
       s.onerror = () => notice("Could not hear you. Check mic access.");
       s.onend = () => (el("mic").style.background = "");
       s.start();
       el("mic").style.background = "#cef77c";
     };
+    let groupPoll;
+    async function inviteFriends() {
+      try {
+        const { key } = await api("invite", {});
+        let url = location.origin + "/#join=" + key;
+        let input = node("input");
+        input.value = url;
+        input.readOnly = true;
+        input.setAttribute("aria-label", "Invite link");
+        input.style.width = "100%";
+        el("shareTools").replaceChildren(
+          node(
+            "small",
+            "Anyone with this link can add dishes for 30 minutes. Only you can check out.",
+          ),
+          input,
+          btn(
+            "Copy link",
+            async () => {
+              try {
+                await navigator.clipboard.writeText(url);
+                notice("Link copied");
+              } catch {
+                input.select();
+              }
+            },
+            "accent",
+          ),
+          btn("Close link", async () => {
+            await api("invite?revoke=true", {});
+            endSharing();
+          }),
+        );
+        clearInterval(groupPoll);
+        groupPoll = setInterval(async () => {
+          if (busy || document.hidden) return;
+          try {
+            let updated = await tool("view_cart");
+            if (
+              JSON.stringify(updated.items) !== JSON.stringify(basket.items)
+            ) {
+              ticket = null;
+              extra = false;
+              document.querySelectorAll(".decision").forEach((e) => e.remove());
+              await refresh();
+              notice("Group cart changed. Review before ordering.");
+            }
+          } catch {
+            endSharing();
+          }
+        }, 4000);
+        setTimeout(() => {
+          if (input.isConnected) endSharing();
+        }, 1800000);
+      } catch (e) {
+        notice(e.message);
+      }
+    }
+    function endSharing() {
+      clearInterval(groupPoll);
+      el("shareTools").replaceChildren(
+        btn("Invite friends", inviteFriends, "outline wide"),
+      );
+    }
+    async function clearCart() {
+      if (
+        busy ||
+        !confirm("Clear all items, meal restrictions and group links?")
+      )
+        return;
+      await api("clear", {});
+      ticket = null;
+      extra = false;
+      endSharing();
+      document.querySelectorAll(".decision").forEach((e) => e.remove());
+      await refresh();
+    }
+    function joinGroup(key) {
+      const modal = el("groupDialog"),
+        searchBox = el("groupSearch"),
+        results = el("groupChoices");
+      modal.showModal();
+      async function lookup() {
+        results.textContent = "Checking menu…";
+        try {
+          const data = await api("group", { key, query: searchBox.value });
+          results.replaceChildren(
+            node(
+              "small",
+              data.city +
+                " · " +
+                data.choices.length +
+                " choices. Your profile and the host’s filters apply.",
+            ),
+          );
+          for (let d of data.choices) {
+            let box = node("div", "", "item"),
+              top = node("div", "", "row spread");
+            let add = btn(
+              "+ Add",
+              async () => {
+                add.disabled = true;
+                try {
+                  await api("group", { key, dish_id: d.id });
+                  add.textContent = "Added ✓";
+                  el("groupStatus").textContent =
+                    d.name + " added to the host's cart.";
+                } catch (e) {
+                  el("groupStatus").textContent = e.message;
+                  add.disabled = false;
+                }
+              },
+              "accent",
+            );
+            top.append(node("strong", d.name + " · ₹" + d.price), add);
+            box.append(
+              top,
+              node(
+                "small",
+                d.veg_type +
+                  " · " +
+                  (d.allergens.join(", ") || "No listed allergens"),
+              ),
+            );
+            results.append(box);
+          }
+        } catch (e) {
+          results.textContent = e.message;
+        }
+      }
+      el("groupForm").onsubmit = (e) => {
+        e.preventDefault();
+        lookup();
+      };
+      lookup();
+      modal.onclose = () => history.replaceState(null, "", location.pathname);
+    }
+    async function weatherPick() {
+      closeSide();
+      tab(false);
+      let box = append(node("div", "Checking weather…", "bubble"));
+      try {
+        const { city, temp, rain } = await api("weather");
+        let type = el("conditions").value;
+        if (!type && temp == null) {
+          box.textContent =
+            "Live weather unavailable. Choose Hot, Rainy or Cool in the cart.";
+          return;
+        }
+        let label = type || (rain > 0 ? "Rainy" : temp >= 29 ? "Hot" : "Cool");
+        let dishes =
+          label === "Rainy"
+            ? ["vada", "chaat", "dosa"]
+            : label === "Hot"
+              ? ["salad", "fruit", "idli"]
+              : ["dal", "biryani", "paneer"];
+        box.textContent =
+          (type
+            ? type + " · your selection"
+            : city + " · " + temp + "°C · " + label + " (Open-Meteo)") + ". ";
+        for (let query of dishes) {
+          let found = await tool("search_restaurants", {
+            query,
+            dish_only: true,
+            max_price: p.budget - basket.total,
+            limit: 1,
+          });
+          let d = found.restaurants[0]?.best_dish;
+          if (d) {
+            box.append(dishRow(d));
+            return;
+          }
+        }
+        box.append("No matching pick within your remaining budget.");
+      } catch (e) {
+        box.textContent = e.message;
+      }
+    }
     async function boot() {
       if (token)
         try {
@@ -1194,6 +1437,9 @@
         localStorage.guest = "true";
         p = await api("profile");
       }
+      endSharing();
+      const key = new URLSearchParams(location.hash.slice(1)).get("join");
+      if (key) joinGroup(key);
       el("accountBtn").textContent = guest ? "Sign in" : "Profile";
       el("city").textContent = "⌖ " + p.city;
       el("location").textContent = p.diet + " · ₹" + p.budget;

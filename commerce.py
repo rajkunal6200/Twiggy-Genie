@@ -149,10 +149,32 @@ with tx() as c:
     create index if not exists owner on orders(uid,created);
     """)
 
+    fields = {r[1] for r in c.execute("pragma table_info(users)")}
+    for name in ["rules", "invite", "invite_until", "proposal"]:
+        if name not in fields:
+            c.execute(f"alter table users add column {name} text")
+
+
+def restrictions(c):
+    return json.loads(
+        c.execute("select rules from users where id=?", (user.get(),)).fetchone()[0] or "{}"
+    )
+
 
 def state(c):
     p, b = c.execute("select profile,cart from users where id=?", (user.get(),)).fetchone()
-    return Profile.model_validate_json(p), json.loads(b)
+    profile = Profile.model_validate_json(p)
+    rules = restrictions(c)
+    profile.allergens.extend(rules.get("exclude_allergens", []))
+    diet = rules.get("diet")
+    if diet and ["jain", "veg", "eggetarian", "nonveg"].index(diet) < [
+        "jain",
+        "veg",
+        "eggetarian",
+        "nonveg",
+    ].index(profile.diet):
+        profile.diet = diet
+    return profile, json.loads(b)
 
 
 def allowed(d, diet):
@@ -236,6 +258,8 @@ def search_restaurants(
     min_spice: int = 1,
     max_spice: int = 5,
     restaurant_id: str = "",
+    veg_type: Literal["veg", "egg", "nonveg"] | None = None,
+    dish_only: bool = False,
     limit: Annotated[int, Field(ge=1, le=30)] = 20,
 ) -> Results:
     """Search open local restaurants. Price and ETA are per dish in INR and minutes. Rating is restaurant rating."""
@@ -255,6 +279,8 @@ def search_restaurants(
             continue
         options = []
         for d in menus[r.id]:
+            if veg_type and d.veg_type != veg_type:
+                continue
             if not safe(d, p) or veg and d.veg_type != "veg" or diet and not allowed(d, diet):
                 continue
             if (
@@ -264,7 +290,8 @@ def search_restaurants(
             ):
                 continue
             if not any(
-                all(w in value.lower() for w in query.lower().split()) for value in (d.name, r.name)
+                all(w in value.lower() for w in query.lower().split())
+                for value in ((d.name,) if dish_only else (d.name, r.name))
             ):
                 continue
             item = line(d, p)
@@ -287,16 +314,48 @@ def get_menu(restaurant_id: str) -> Menu:
     return Menu(restaurant=r, dishes=[line(d, p) for d in menus[r.id] if safe(d, p)])
 
 
+class Addition(BaseModel):
+    dish_id: str
+    quantity: int = Field(1, ge=1, le=100)
+
+
+def save_cart(c, p, b):
+    result = cart(p, b)
+    c.execute(
+        "update users set cart=?,ticket=null,extra=0,proposal=null,rules=case when ? then rules else null end where id=?",
+        (json.dumps(b), bool(b), user.get()),
+    )
+    return result
+
+
 @mcp.tool()
 def add_to_cart(
     dish_id: str,
     quantity: Annotated[int, Field(ge=0, le=100)] = 1,
     mode: Literal["add", "set", "replace"] = "add",
     replace_id: str | None = None,
+    additional: Annotated[list[Addition], Field(max_length=20)] | None = None,
+    exclude_allergens: list[str] | None = None,
+    diet: Diet | None = None,
+    max_total: int | None = None,
+    max_eta: int | None = None,
+    expected_cart: dict[str, int] | None = None,
 ) -> Cart:
     """Add quantity, set absolute quantity (zero removes), or replace an existing line atomically."""
     with tx() as c:
         p, b = state(c)
+        if expected_cart is not None and b != expected_cart:
+            raise ValueError("Cart changed. Review it before trying again.")
+        rules = restrictions(c)
+        if exclude_allergens:
+            rules["exclude_allergens"] = sorted(
+                set(rules.get("exclude_allergens", [])) | set(map(normalize, exclude_allergens))
+            )
+        if diet:
+            order = ["jain", "veg", "eggetarian", "nonveg"]
+            rules["diet"] = min(diet, rules.get("diet", "nonveg"), key=order.index)
+        c.execute("update users set rules=? where id=?", (json.dumps(rules), user.get()))
+        p, _ = state(c)
         if dish_id not in dishes:
             raise ValueError("Unknown dish")
         if mode == "replace":
@@ -310,8 +369,17 @@ def add_to_cart(
             b[dish_id] = n
         else:
             b.pop(dish_id, None)
-        result = cart(p, b)
-        c.execute("update users set cart=?,ticket=null,extra=0 where id=?", (json.dumps(b), user.get()))
+        for x in additional or []:
+            if x.dish_id not in dishes:
+                raise ValueError("Unknown dish")
+            b[x.dish_id] = b.get(x.dish_id, 0) + x.quantity
+            if b[x.dish_id] > 100:
+                raise ValueError("Maximum 100 per dish")
+        result = save_cart(c, p, b)
+        if max_total is not None and result.total > max_total:
+            raise ValueError("Cart exceeds requested total")
+        if max_eta is not None and result.eta_minutes > max_eta:
+            raise ValueError("Cart exceeds requested delivery time")
         return result
 
 
@@ -392,14 +460,39 @@ def place_order(confirmation_id: str, confirm_extra: bool = False) -> Checkout:
             "insert into orders values(?,?,?,?,0)",
             (oid, user.get(), int(time.time()), result.model_dump_json()),
         )
-        c.execute("update users set cart='{}',ticket=null,extra=0 where id=?", (user.get(),))
+        c.execute(
+            "update users set cart='{}',ticket=null,extra=0,invite=null,proposal=null,rules=null where id=?",
+            (user.get(),),
+        )
         return Checkout(status="PLACED", order_id=oid, order=read_order(c, oid))
 
 
 @mcp.tool()
-def track_order(order_id: str | None = None) -> Order:
+def track_order(order_id: str | None = None, usual: bool = False) -> Order:
     """Track a specific or latest order."""
     with tx() as c:
+        if usual:
+            rows = c.execute(
+                "select id,snapshot from orders where uid=? and cancelled=0 order by created desc,rowid desc limit 50",
+                (user.get(),),
+            ).fetchall()
+            from collections import Counter
+
+            patterns = Counter()
+            choices = {}
+            p, _ = state(c)
+            for oid, raw in rows:
+                items = json.loads(raw)["items"]
+                key = tuple(sorted((x["id"], x["quantity"]) for x in items))
+                try:
+                    cart(p, dict(key))
+                except ValueError:
+                    continue
+                patterns[key] += 1
+                choices.setdefault(key, oid)
+            if not choices:
+                raise ValueError("No compatible previous orders")
+            order_id = choices[patterns.most_common(1)[0][0]]
         return read_order(c, order_id)
 
 

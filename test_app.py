@@ -17,7 +17,9 @@ class Integration(unittest.TestCase):
         self.old = shop.db
         shop.db = os.path.join(self.temp.name, "test.db")
         self.addCleanup(setattr, shop, "db", self.old)
-        with shop.sqlite3.connect(self.old) as src, shop.sqlite3.connect(shop.db) as dst:
+        with shop.sqlite3.connect(self.old) as src, shop.sqlite3.connect(
+            shop.db
+        ) as dst:
             for (sql,) in src.execute(
                 "select sql from sqlite_master where type='table' and name in ('users','orders','sessions')"
             ):
@@ -38,14 +40,23 @@ class Integration(unittest.TestCase):
         return self.tool("add_to_cart", status, dish_id=key)
 
     def chat(self, text, **kwargs):
-        return json.loads(self.c.post("/api/chat", json=dict(text=text, **kwargs)).text.splitlines()[-1])
+        return json.loads(
+            self.c.post("/api/chat", json=dict(text=text, **kwargs)).text.splitlines()[
+                -1
+            ]
+        )
 
     def test_auth(self):
         auth = dict(email="test@example.org", password=secrets.token_hex(12))
-        self.assertEqual(self.c.post("/api/signup", json=dict(**auth, profile={})).status_code, 200)
-        self.assertEqual(self.c.post("/api/signup", json=dict(**auth, profile={})).status_code, 409)
         self.assertEqual(
-            self.c.post("/api/login", json=dict(auth, password="bad-pass")).status_code, 401
+            self.c.post("/api/signup", json=dict(**auth, profile={})).status_code, 200
+        )
+        self.assertEqual(
+            self.c.post("/api/signup", json=dict(**auth, profile={})).status_code, 409
+        )
+        self.assertEqual(
+            self.c.post("/api/login", json=dict(auth, password="bad-pass")).status_code,
+            401,
         )
         self.c.headers["Authorization"] = (
             "Bearer " + self.c.post("/api/login", json=auth).json()["token"]
@@ -82,7 +93,9 @@ class Integration(unittest.TestCase):
         self.mint(city=r.city, diet="nonveg")
         self.add(shop.menus[r.id][0].id, 400)
         self.mint()
-        self.assertNotIn("description", self.tool("get_menu", restaurant_id="R007")["restaurant"])
+        self.assertNotIn(
+            "description", self.tool("get_menu", restaurant_id="R007")["restaurant"]
+        )
         self.assertNotIn("IMPORTANT", str(self.tool("search_restaurants")))
 
     def test_expiry(self):
@@ -108,9 +121,9 @@ class Integration(unittest.TestCase):
 
     def test_stages(self):
         self.add()
-        o = self.tool("place_order", confirmation_id=self.tool("preview_order")["confirmation_id"])[
-            "order"
-        ]
+        o = self.tool(
+            "place_order", confirmation_id=self.tool("preview_order")["confirmation_id"]
+        )["order"]
         for i, stage in enumerate(shop.stages):
             with patch(
                 "commerce.time.time",
@@ -125,7 +138,10 @@ class Integration(unittest.TestCase):
         self.add()
         self.assertEqual(self.chat("make it two")["preview"]["total"], 686)
         self.assertLess(
-            self.chat("swap the dosa for something less spicy")["preview"]["items"][0]["spice_level"], 4
+            self.chat("swap the dosa for something less spicy")["preview"]["items"][0][
+                "spice_level"
+            ],
+            4,
         )
         self.assertEqual(self.chat("no")["kind"], "stopped")
         self.assertEqual(self.chat("yes")["kind"], "clarify")
@@ -134,7 +150,9 @@ class Integration(unittest.TestCase):
         r = shop.restaurants["R001"]
         self.mint(lat=r.lat, lng=r.lng)
         self.assertEqual(self.add()["eta_minutes"], 10)
-        for x in self.tool("search_restaurants", max_eta=25, max_price=300, min_rating=4)["restaurants"]:
+        for x in self.tool(
+            "search_restaurants", max_eta=25, max_price=300, min_rating=4
+        )["restaurants"]:
             self.assertLessEqual(x["eta_minutes"], 25)
             self.assertLessEqual(x["best_dish"]["price"], 300)
             self.assertGreaterEqual(x["rating"], 4)
@@ -148,3 +166,121 @@ class Integration(unittest.TestCase):
         self.mint(budget=300)
         self.add()
         self.assertTrue(self.tool("preview_order")["requires_extra_confirmation"])
+
+    def test_many_allergens(self):
+        for request in [
+            "order paneer under ₹500 without peanuts and dairy",
+            "order paneer without dairy, peanuts and egg",
+            "paneer bina doodh aur moongfali",
+        ]:
+            self.mint(diet="nonveg")
+            x = self.chat(request)
+            self.assertIn(x["kind"], ["alternative", "refuse"])
+            self.assertFalse(self.tool("view_cart")["items"])
+            if x["kind"] == "alternative":
+                for d in x["suggestions"]:
+                    self.assertFalse(set(d["allergens"]) & {"peanut", "dairy"})
+                self.assertEqual(self.chat("yes")["kind"], "preview")
+                self.assertFalse(
+                    any(
+                        "dairy" in d["allergens"]
+                        for d in self.tool("get_menu", restaurant_id="R001")["dishes"]
+                    )
+                )
+                self.assertEqual(self.c.get("/api/profile").json()["allergens"], [])
+        self.mint()
+        self.assertEqual(
+            self.chat("order paneer without peanuts and sesame")["kind"], "refuse"
+        )
+
+    def test_combined(self):
+        self.mint(diet="nonveg")
+        x = self.chat(
+            "order something spicy under ₹300 that arrives in 30 minutes, no peanuts, I'm vegetarian"
+        )["preview"]
+        self.assertLessEqual(x["total"], 300)
+        self.assertLessEqual(x["eta_minutes"], 30)
+        for d in x["items"]:
+            self.assertEqual(d["veg_type"], "veg")
+            self.assertNotIn("peanut", d["allergens"])
+            self.assertGreaterEqual(d["spice_level"], 4)
+        self.add("D0002", 400)
+
+    def test_batch(self):
+        q = self.chat("order a dosa and a paneer butter masala under ₹500")["preview"]
+        self.assertEqual(len(q["items"]), 2)
+        self.assertLessEqual(q["total"], 500)
+        self.assertEqual(
+            self.chat("remove dosa")["preview"]["items"][0]["name"].split(" ")[0],
+            "Paneer",
+        )
+        self.mint()
+        self.assertEqual(self.chat("a dosa and a chicken biryani")["kind"], "refuse")
+        self.assertFalse(self.tool("view_cart")["items"])
+        self.tool(
+            "add_to_cart", 400, dish_id="D0001", additional=[dict(dish_id="D0002")]
+        )
+        self.assertEqual(self.tool("view_cart")["total"], 0)
+        self.assertEqual(
+            self.chat("do dosa aur ek idli 800 ke andar")["kind"], "refuse"
+        )
+        self.assertEqual(
+            self.chat("do dosa aur ek idli 850 ke andar")["preview"]["items"][0][
+                "quantity"
+            ],
+            2,
+        )
+
+    def test_friends(self):
+        self.add()
+        q = self.tool("preview_order")
+        host = self.c.headers["Authorization"]
+        key = self.c.post("/api/invite").json()["key"]
+        self.mint(diet="nonveg")
+
+        def group(**args):
+            return self.c.post("/api/group", json=dict(key=key, **args))
+
+        self.assertEqual(group(dish_id="D0002").status_code, 400)
+        self.assertNotIn("address", group().text)
+        self.assertEqual(group(dish_id="D0001").status_code, 200)
+        self.assertEqual(self.tool("view_cart")["total"], 0)
+        self.tool("place_order", 400, confirmation_id=q["confirmation_id"])
+        self.c.headers["Authorization"] = host
+        self.tool("place_order", 400, confirmation_id=q["confirmation_id"])
+        self.assertEqual(self.tool("view_cart")["total"], 686)
+        self.c.post("/api/invite?revoke=true")
+        self.assertEqual(group().status_code, 410)
+
+    def test_usual(self):
+        for k in ["D0001", "D0001", "D0003"]:
+            self.add(k)
+            self.tool(
+                "place_order",
+                confirmation_id=self.tool("preview_order")["confirmation_id"],
+            )
+        self.assertEqual(self.chat("my usual")["preview"]["items"][0]["id"], "D0001")
+
+    def test_alternative(self):
+        self.mint(city="Pune", budget=400)
+        a = self.chat("order 10 paneer biryanis for the office")
+        self.assertEqual(a["kind"], "alternative")
+        self.assertEqual(self.tool("view_cart")["total"], 0)
+        q = self.chat("yes")["preview"]
+        self.assertEqual(q["items"][0]["quantity"], 10)
+        self.assertEqual(
+            self.chat("yes", ticket=q["confirmation_id"])["kind"], "challenge"
+        )
+
+    def test_price_change_requires_permission(self):
+        self.mint(city="Hyderabad", diet="veg", allergens=["tree_nut"])
+        r = self.chat("a dessert under 150")
+        self.assertEqual(r["kind"], "budget_review")
+        self.assertEqual(r["minimum"], 184)
+        self.assertEqual(self.tool("view_cart")["total"], 0)
+        s = self.chat("show options up to ₹184")
+        self.assertEqual(s["kind"], "alternative")
+        self.assertEqual(self.tool("view_cart")["total"], 0)
+        q = self.chat("use alternative")["preview"]
+        self.assertEqual(q["total"], 184)
+        self.assertNotIn("tree_nut", q["items"][0]["allergens"])

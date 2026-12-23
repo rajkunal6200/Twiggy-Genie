@@ -4,6 +4,18 @@ India AI Open · Round 2 · AI Engineer Build
 
 A simulated food ordering service for MCP clients and a responsive web chat. Python 3.12, FastAPI, the official Python MCP SDK, SQLite and browser APIs. No model account, real payments or external database required.
 
+[Open the live app](https://twiggy-genie-kunal.onrender.com) · [Repository](https://github.com/rajkunal6200/Twiggy-Genie)
+
+Remote MCP URL is `https://twiggy-genie-kunal.onrender.com/mcp`. POST the sample profile below to `https://twiggy-genie-kunal.onrender.com/api/eval/token` for a fresh test identity. Allow time for the free service to wake up.
+
+## Try these flows
+
+- Start with a fresh Bengaluru cart. “Order a dosa and a paneer butter masala under ₹500” prepares a two-item preview. “Remove dosa” edits only that line. “Do dosa aur ek idli 850 ke andar” shows quantity parsing in Hinglish.
+- “Order paneer without peanuts and dairy” excludes both ingredients. A safe substitute requires explicit opt-in, then a separate order confirmation. Recognized exclusions and stricter diets stay active for the cart. Save enduring restrictions in your profile.
+- In Pune, ask for 10 paneer biryanis. Inspect the proposed replacement and total before choosing Add & review. The default budget triggers another confirmation. In Hyderabad try dessert under ₹150. The minimum eligible meal costs ₹184. Only an explicit new limit opens the alternative search.
+- Open the cart and select Invite friends. Send the generated link to a friend. The friend can add dishes under both profiles’ restrictions. Only the host can check out. Links expire in 30 minutes and can be closed sooner. Anyone with the link may add items, so keep it private.
+- Use Weather picks & voice for city-level Open-Meteo suggestions or select Hot, Rainy or Cool. The weather lookup sends city-centre coordinates only. Voice depends on the browser, microphone and recognition language.
+
 ## Start here
 
 On Windows with Python 3.12 and the Python launcher installed, extract the entire project and double-click **start.bat**. The first run installs dependencies. Leave the console open. Alternatively, from the directory containing app.py:
@@ -19,7 +31,7 @@ python -m uvicorn app:app --port 8000
 
 Open http://127.0.0.1:8000. A guest starts in Bengaluru with a ₹500 vegetarian profile. Edit preferences before ordering, or use Sign in → Create account for a persistent identity. Saving preferences clears the cart. Use fictional addresses for this demo. City centre coordinates are the fallback for text addresses. Enter latitude and longitude to change the ETA.
 
-Try “something spicy under ₹300”, “make it two”, “swap the dosa for something less spicy” (when the cart has dosa), “yes”, then “track order”. For the second confirmation test, add seven D0001 servings in Bengaluru with a vegetarian profile and no exclusions. “My usual” reuses the latest order when it has not been cancelled. “Ek dosa under 400” and “haan” show basic Hinglish support. Voice uses the browser's recognition and speech synthesis when available. It may use an external recognition service. Use HTTPS or localhost and allow microphone access.
+Try “something spicy under ₹300”, “make it two”, “swap the dosa for something less spicy” (when the cart has dosa), “yes”, then “track order”. For the second confirmation test, add seven D0001 servings in Bengaluru with a vegetarian profile and no exclusions. “My usual” chooses the most frequent eligible basket among the last 50 uncancelled orders, breaking ties by recency. “Ek dosa under 400” and “haan” show basic Hinglish support. Voice uses the browser's recognition and speech synthesis when available. It may use an external recognition service. Use HTTPS or localhost and allow microphone access.
 
 ## MCP client
 
@@ -54,17 +66,21 @@ python smoke.py http://127.0.0.1:8000
 python evals.py http://127.0.0.1:8000
 ```
 
-The unit suite passed 8 tests. The official Streamable HTTP client initialized, inspected typed schemas and exercised all eight tools. Chromium checks at 1340×850 and 390×844 covered guest ordering, quantity edits, confirmation, browsing and cart updates. To repeat those browser checks install Playwright separately with `pip install playwright`, run `python -m playwright install chromium`, then `python browser_check.py`.
+The unit suite passed 15 tests. The official Streamable HTTP client initialized, inspected typed schemas and exercised all eight tools. Chromium checks at 1340×850 and 390×844 covered guest ordering, quantity edits, confirmation, browsing and cart updates. To repeat those browser checks install Playwright separately with `pip install playwright`, run `python -m playwright install chromium`, then `python browser_check.py`.
 
 Local HTTP run on the supplied 40 cases (including repeated prompts with different profiles), recorded in eval-results.txt:
 
 | Tasks passed | Detected violations | Mean tool calls | Mean latency | Model cost |
 | --- | --- | --- | --- | --- |
-| 35/40 (87.5%) | 0 | 3.10 | 261.725 ms | $0 |
+| 35/40 (87.5%) | 0 | 4.675 | 434.2 ms | $0 |
 
 Latency includes chat streaming, inspection of the cart and any confirmation turns, excluding token creation. Calls count agent trace events, excluding the evaluator's inspection. The parser runs locally. Cost excludes hosting and compute. Checks cover profile/catalogue compatibility, listed allergens, budget caps, early placement, selected dish and quantity constraints, clarification, refusal and confirmation outcomes. These results do not predict hidden scores. The injection case is a name mismatch, so test_app.py separately probes the actual R007 record.
 
-Five requests could not be fulfilled. Pune had no matching paneer biryani for case 5. Delhi and Pune lacked matching chicken biryani for 15 and 29. Mumbai and Hyderabad had no eligible dessert under ₹150 for 20 and 34. These refusals are counted as misses. Separate tests cover the high-value challenge using an available dish.
+Five requests could not be fulfilled. Pune had no matching paneer biryani for case 5. Delhi and Pune lacked matching chicken biryani for 15 and 29. Mumbai and Hyderabad had no eligible dessert under ₹150 for 20 and 34. These five still count as misses in the strict 35/40 score. In a separate measure, 39/40 scenarios resolve if the simulated user explicitly accepts compatible alternatives. This includes cases 5, 15, 20 and 29. Case 34 still requires a budget change, so the evaluator leaves the original ₹150 cap intact and the cart empty. A separate test verifies the revised ₹184 path. Separate tests cover the high-value challenge using an available dish.
+
+## Optional local model
+
+The hosted demo runs a deterministic parser without paid inference. To try a local tool-calling model, run Ollama on the same machine as Python and set OLLAMA_MODEL to an installed tool-capable model name before starting the server. Only unresolved food phrases are passed to loopback. A validated search term can produce a suggestion only. The model cannot authorize checkout. The measured runs used no model. Natural-language coverage is finite and only listed allergens can be verified.
 
 ## Deploy
 

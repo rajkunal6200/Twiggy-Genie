@@ -1,7 +1,7 @@
 """A deterministic tool planner. Only user text enters the parser."""
 
-import re
-from commerce import mcp, restaurants, dishes, tx, state
+import re, json, time
+from commerce import mcp, restaurants, dishes, tx, state, user, normalize
 
 
 async def invoke(name, **args):
@@ -32,8 +32,45 @@ async def respond(text, ticket, extra, emit):
             preview=q,
         )
 
-    t = text.lower().strip(" .!?").replace("biryaniyaan", "biryani").replace("biryanis", "biryani")
-    if t in ("yes", "yes please", "haan", "ha", "han", "हाँ", "confirm", "yes confirm"):
+    t = translate(text)
+    original = t
+    affirmative = t in (
+        "yes",
+        "yes please",
+        "haan",
+        "ha",
+        "han",
+        "हाँ",
+        "confirm",
+        "yes confirm",
+    )
+    with tx() as c:
+        saved = c.execute(
+            "select proposal from users where id=?", (user.get(),)
+        ).fetchone()[0]
+        c.execute("update users set proposal=null where id=?", (user.get(),))
+        if not affirmative:
+            c.execute("update users set ticket=null,extra=0 where id=?", (user.get(),))
+    if saved and "revision" in json.loads(saved):
+        prior = json.loads(saved)
+        if (
+            prior["until"] >= time.time()
+            and t == f"show options up to ₹{prior['revision']}"
+        ):
+            return await respond(prior["new_text"], None, False, emit)
+        saved = None
+    if saved and (
+        affirmative
+        or t in ("use alternative", "add suggestion", "add it", "order it", "take it")
+    ):
+        proposal = json.loads(saved)
+        if proposal["until"] < time.time():
+            return reply("That suggestion expired. What would you like now?")
+        await call("add_to_cart", **proposal["args"])
+        return await preview()
+    if t.startswith("show options up to"):
+        return reply("That option expired. What should I look for?")
+    if affirmative:
         if not ticket:
             return reply("What would you like to preview first?")
         result = await call("place_order", confirmation_id=ticket, confirm_extra=extra)
@@ -43,207 +80,489 @@ async def respond(text, ticket, extra, emit):
                 "challenge",
                 ticket=ticket,
             )
-        return reply("Order placed! I’ll keep you updated here.", "placed", order=result["order"])
+        return reply(
+            "Order placed! I’ll keep you updated here.", "placed", order=result["order"]
+        )
     if t in ("no", "nahi", "cancel", "stop"):
         return reply("No order placed. Your cart is still here.", "stopped")
     if t in ("preview", "checkout", "place order", "order now", "order it"):
         return await preview()
-    if t in (
-        "track",
-        "track order",
-        "where is my order",
-        "cancel order",
-        "my usual",
-        "usual",
-        "repeat my order",
-    ):
+    if t in ("track", "track order", "where is my order", "cancel order"):
         o = await call("track_order")
-        if "usual" in t or "repeat" in t:
-            if o["status"] == "CANCELLED":
-                return reply("Your last order was cancelled. What would you like instead?")
-            if (await call("view_cart"))["items"]:
-                return reply("Your cart has items. Clear it before repeating the last order?")
-            for d in o["items"]:
-                await call("add_to_cart", dish_id=d["id"], quantity=d["quantity"])
-            return await preview()
         if "cancel" in t:
             o = await call("cancel_order", order_id=o["order_id"])
-        return reply("Order " + o["status"].lower().replace("_", " "), "tracking", order=o)
+        return reply(
+            "Order " + o["status"].lower().replace("_", " "), "tracking", order=o
+        )
     basket = await call("view_cart")
     items = basket["items"]
+    expected = {x["id"]: x["quantity"] for x in items}
     if t in ("view cart", "cart"):
-        return reply(f"Your cart has {len(items)} lines totalling ₹{basket['total']}.", "cart")
+        return reply(
+            f"Your cart has {len(items)} lines totalling ₹{basket['total']}.", "cart"
+        )
+    if t in ("my usual", "usual", "repeat my order"):
+        if items:
+            return reply(
+                "Please clear your cart before repeating an order. What should I remove?"
+            )
+        try:
+            o = await call("track_order", usual="usual" in t)
+        except Exception:
+            return reply("No compatible order history yet. What sounds good?")
+        if o["status"] == "CANCELLED":
+            return reply("Your last order was cancelled. What would you like instead?")
+        lines = [dict(dish_id=d["id"], quantity=d["quantity"]) for d in o["items"]]
+        await call("add_to_cart", **lines[0], additional=lines[1:], expected_cart={})
+        return await preview()
     with tx() as c:
         p, _ = state(c)
-    # Remove prices, restaurant numbers and durations before interpreting counts.
-    quantity_text = re.sub(
-        r"(?:under|below|within|budget|less than|up to|upto|₹|rs\.?)\s*(?:rs\.?|₹)?\s*\d+|\d+\s*(?:min\w*|rupees|rs|rupaye|ke andar|ke neeche)",
-        "",
-        t,
-    )
-    quantity_text = re.sub(r"from [a-z ]+\d+", "", quantity_text)
-    quantity = re.search(
-        r"\b(two|three|four|ten|teen|ek|one|\d+)\b|\b(do)(?=\s+(?:plate|serving|dosa|paneer|biryani|idli|order|kar))",
-        quantity_text,
-    )
-    n = 1
-    if quantity:
-        word = quantity[0]
-        n = (
-            int(word)
-            if word.isdigit()
-            else dict(two=2, three=3, four=4, ten=10, do=2, teen=3, ek=1, one=1)[word]
-        )
-    if not 1 <= n <= 100:
-        return reply("How many servings, from 1 to 100?")
-    swap = bool(re.search(r"\b(swap|replace|less spicy|milder|kam teekha)\b", t))
-    edit = t.startswith(("make it", "change quantity", "remove", "isko")) and not swap
-    old = None
-    if edit or swap:
-        matches = [x for x in items if any(w in t.split() for w in x["name"].lower().split())]
-        if len(matches) == 1:
-            old = matches[0]
-        elif len(items) == 1:
-            old = items[0]
-        if not old:
-            return reply("Which dish should I change?")
-        if edit:
-            if not quantity and not t.startswith("remove"):
-                return reply("How many servings would you like?")
-            b = await call(
-                "add_to_cart", mode="set", dish_id=old["id"], quantity=0 if t.startswith("remove") else n
-            )
-            return await preview() if b["items"] else reply("Cart cleared.", "cart")
-        n = old["quantity"]
-        t = re.split(r"\b(?:for|with)\b", t)[-1]
-    options = {}
+    opts = {"dish_only": True}
     if "from " in t:
-        r = next((r for r in restaurants.values() if r.name.lower() in t), None)
+        r = next(
+            (
+                r
+                for r in restaurants.values()
+                if re.search(r"\b" + re.escape(r.name.lower()) + r"\b", t)
+            ),
+            None,
+        )
         if not r:
             return reply(
-                "I can’t verify that restaurant in your city. Which other restaurant should I try?",
+                "I can’t verify that restaurant. Which other kitchen should I try?",
                 "refuse",
             )
-        options["restaurant_id"] = r.id
+        opts["restaurant_id"] = r.id
         t = t.replace(r.name.lower(), "")
-    cap = re.search(
-        r"(?:under|below|within|budget|less than|up to|upto|₹)\s*(?:rs\.?|₹)?\s*(\d+)", t
-    ) or re.search(r"(\d+)\s*(?:rupaye|ke andar|ke neeche)", t)
-    eta = re.search(r"(\d+)\s*min", t)
-    if eta:
-        options["max_eta"] = int(eta[1])
-    if cap:
-        options["max_price"] = (int(cap[1]) - basket["total"] + (old["price"] * n if old else 0)) // n
-    if re.search(r"less spicy|mild|kam teekha", t):
-        options["max_spice"] = old["spice_level"] - 1 if old else 2
-    elif re.search(r"spicy|teekha|tikha", t):
-        options["min_spice"] = 4
-    if "jain" in t:
-        options["diet"] = "jain"
-    elif re.search(r"\bveg(etarian)?\b", t) and "non" not in t:
-        options["veg"] = True
-    if re.search(r"\b(vegan|keto|halal)\b", t):
-        return reply("The menu cannot verify that dietary requirement. No change made.", "refuse")
-    if re.search(r"(pizza|burger|pasta|sushi|tacos?|sandwich|ice cream)", t):
-        return reply("That dish isn’t listed. What else would you like?", "refuse")
-    exclusions = []
-    for a in [
-        "milk",
-        "peanut",
-        "nut",
-        "dairy",
-        "gluten",
-        "shellfish",
-        "egg",
-        "soy",
-        "tree nut",
-        "wheat",
-    ]:
-        if re.search(
-            r"(?:no |without |allergic to |avoid |bina )"
-            + a
-            + r"s?\b|\b"
-            + a
-            + r"s?(?:[- ]free| allergy| nahi)",
-            t,
-        ):
-            exclusions.append(a)
-            t = re.sub(r"\b" + a + r"s?\b", "", t)
-    if not exclusions and re.search(r"allerg|without |free\b|bina |avoid ", t):
-        return reply("I can’t verify that exclusion. Which listed allergen should I avoid?", "refuse")
-    if exclusions:
-        options["exclude_allergens"] = exclusions
-    for cuisine in [
-        "dessert",
-        "south indian",
-        "north indian",
-        "street food",
-        "seafood",
-        "healthy",
-        "chinese",
-    ]:
-        if cuisine in t:
-            options["cuisine"] = cuisine
-    words = set(re.findall("[a-z]+", t))
-    query = words & vocabulary
-    if "light" in words and not query:
-        options["max_spice"] = 2
-    if query:
-        options["query"] = " ".join(sorted(query))
-    if (
-        not options
-        and not swap
-        and not words.intersection({"lunch", "breakfast", "dinner", "snack", "surprise"})
+    if re.search(
+        r"\b(vegan|keto|halal|sesame|mustard|celery|lupin|sulphite|onion|garlic)\b", t
     ):
-        return reply("What dish or cuisine are you in the mood for?")
-    found = (await call("search_restaurants", **options))["restaurants"]
-    if query:
-        found = [r for r in found if all(w in r["best_dish"]["name"].lower() for w in query)]
-    if not found:
-        note = " A total above ₹2,000 would require two confirmations." if n >= 10 else ""
         return reply(
-            "No matching open kitchen meets those filters and your profile in "
-            + p.city
-            + "."
-            + note
-            + " Would you like another dish?",
+            "I cannot verify that requirement from these menu labels. Cart unchanged.",
             "refuse",
         )
-    pick = found[0]
-    for meal, pattern in [
-        ("breakfast", "idli|dosa|upma|paratha"),
-        ("lunch", "thali|rice|dal|biryani"),
-        ("dinner", "paneer|rice|biryani"),
-        ("snack", "chaat|puri|pav"),
-    ]:
-        if meal in words:
-            pick = next(
-                (
-                    r
-                    for r in found
-                    if re.search(pattern, r["best_dish"]["name"], re.I)
-                    and r["best_dish"]["price"] * n + basket["total"] <= p.budget
-                ),
-                pick,
-            )
-            break
-    d = pick["best_dish"]
-    if t.startswith(("show", "suggest", "recommend", "find")):
+    if re.search(r"\b(pizza|burger|pasta|sushi|tacos?|sandwich|ice cream)\b", t):
+        return reply("That dish isn’t listed. Which other dish should I try?", "refuse")
+    t, avoid = exclusions(t)
+    if t is None:
         return reply(
-            f"{d['name']} from {pick['name']} · ₹{d['price']} each · {d['eta_minutes']} min. Tap Add in the menu or ask me to order it by name.",
-            "suggest",
-            suggestion=d,
+            "I can’t verify every exclusion. Which listed allergens should I avoid?",
+            "refuse",
         )
-    await call(
-        "add_to_cart",
-        dish_id=d["id"],
-        quantity=n,
+    if avoid:
+        opts["exclude_allergens"] = avoid
+    if "jain" in t:
+        opts["diet"] = "jain"
+    elif re.search(r"\bveg(etarian)?\b", t) and not re.search(r"non[- ]?veg", t):
+        opts["diet"] = "veg"
+    elif "eggetarian" in t:
+        opts["diet"] = "eggetarian"
+    if re.search(r"non[- ]?veg", t):
+        opts["veg_type"] = "nonveg"
+    eta = re.search(r"(\d+)\s*min", t)
+    if eta:
+        opts["max_eta"] = int(eta[1])
+    t = re.sub(r"(?:(?:under|within|in|below)\s+)?\d+\s*min\w*", " ", t)
+    cap = re.search(
+        r"(?:under|below|within|budget(?: of)?|less than|up to|upto|₹|rs\.?)\s*(?:rs\.?|₹)?\s*(\d+)",
+        t,
+    ) or re.search(r"(\d+)\s*(?:rupaye|rupees|ke andar|ke neeche)", t)
+    maximum = int(cap[1]) if cap else None
+    if cap:
+        t = t.replace(cap[0], " ")
+    rating = re.search(
+        r"(?:rating|rated)\s*(?:above|over|at least)?\s*(\d(?:\.\d)?)", t
+    )
+    if rating:
+        opts["min_rating"] = float(rating[1])
+        t = t.replace(rating[0], "")
+    swap = bool(re.search(r"\b(swap|replace|less spicy|milder|kam teekha)\b", t)) and (
+        bool(items) or "swap" in t or "replace" in t
+    )
+    edit = t.startswith(("make it", "change quantity", "remove", "isko")) and not swap
+    old = None
+    if swap or edit:
+        source = re.split(r"\b(?:for|with)\b", t)[0]
+        names = set(source.split()) & vocabulary
+        matches = [
+            x for x in items if all(w in x["name"].lower().split() for w in names)
+        ]
+        if len(matches) != 1:
+            return reply("Which dish should I change?")
+        old = matches[0]
+        if edit:
+            n = count(t)
+            if t.startswith("remove"):
+                n = 0
+            if n is None or n > 100:
+                return reply("How many servings should I keep?")
+            b = await call(
+                "add_to_cart",
+                mode="set",
+                dish_id=old["id"],
+                quantity=n,
+                expected_cart=expected,
+                max_total=maximum,
+                max_eta=opts.get("max_eta"),
+                diet=opts.get("diet"),
+                exclude_allergens=avoid,
+            )
+            return await preview() if b["items"] else reply("Cart cleared.", "cart")
+        t = re.split(r"\b(?:for|with)\b", t)[-1]
+    if re.search("less spicy|mild|kam teekha|not spicy|milder", t):
+        opts["max_spice"] = old["spice_level"] - 1 if old else 2
+    elif re.search("spicy|teekha|tikha", t):
+        opts["min_spice"] = 4
+    balance = basket["total"] - (old["price"] * old["quantity"] if old else 0)
+    parts = [
+        x.strip()
+        for x in re.split(r"\s+(?:and|aur|plus|along with)\s+|[,+]", t)
+        if x.strip()
+    ]
+    requests = []
+    for part in parts:
+        words = set(re.findall("[a-z]+", part))
+        query = " ".join(sorted(words & vocabulary))
+        cuisine = next((a for a in cuisines if a in part), "")
+        if query or cuisine:
+            requests.append((query, cuisine, count(part) or 1))
+        elif re.search(r"\d+", part) and count(part) == 0:
+            return reply("How many servings would you like?")
+    inferred = False
+    if (
+        not requests
+        and len(opts) == 1
+        and not swap
+        and not set(t.split())
+        & {"lunch", "breakfast", "snack", "dinner", "surprise", "light", "nice"}
+    ):
+        proposed = await semantic_search(t)
+        if proposed:
+            requests = [(proposed, "", count(t) or 1)]
+            inferred = True
+    if not requests:
+        if (
+            len(opts) == 1
+            and not swap
+            and maximum is None
+            and not set(t.split())
+            & {"lunch", "breakfast", "snack", "dinner", "surprise", "light"}
+        ):
+            return reply("What dish or cuisine are you in the mood for?")
+        requests = [("", "", count(t) or 1)]
+    if len(requests) > 10 or (swap and len(requests) > 1):
+        return reply("Which dish should I handle first?")
+    if any(
+        re.search(r"\b(?:and|aur|plus)\s+" + unknown + r"\b", t)
+        for unknown in [
+            "coffee",
+            "tea",
+            "juice",
+            "coke",
+            "soda",
+            "lassi",
+            "water",
+            "naan",
+            "roti",
+            "fries",
+        ]
+    ):
+        return reply(
+            "One requested item is unavailable. Nothing added. Which dish should I try?",
+            "refuse",
+        )
+    if "light" in t:
+        opts["max_spice"] = 2
+    selected = []
+    alternative = False
+    for query, cuisine, n in requests:
+        if old:
+            n = old["quantity"]
+        if n > 100 or re.search(r"\b0\b", t):
+            return reply("How many servings, from 1 to 100?")
+        limits = dict(opts)
+        if maximum is not None:
+            limits["max_price"] = (maximum - balance) // n
+        found = (
+            await call("search_restaurants", query=query, cuisine=cuisine, **limits)
+        )["restaurants"]
+        if not found:
+            if len(requests) > 1 or old or "restaurant_id" in limits:
+                return reply(
+                    "I can’t match the entire request. Nothing added. Which dish should I change?",
+                    "refuse",
+                )
+            # Never relax a safety, location, price, quantity or delivery constraint.
+            similar = next(
+                (
+                    w
+                    for w in ("paneer", "chicken", "rice", "dosa", "salad")
+                    if w in query.split()
+                ),
+                "",
+            )
+            found = (await call("search_restaurants", query=similar, **limits))[
+                "restaurants"
+            ]
+            if not found and similar:
+                found = (await call("search_restaurants", **limits))["restaurants"]
+            if not found and maximum is not None:
+                wider = (await call("search_restaurants", **opts))["restaurants"]
+                if wider:
+                    minimum = balance + n * wider[0]["best_dish"]["price"]
+                    if minimum > maximum:
+                        data = dict(
+                            revision=minimum,
+                            new_text="suggest "
+                            + original.replace(cap[0], "under ₹" + str(minimum)),
+                            until=time.time() + 300,
+                        )
+                        with tx() as c:
+                            c.execute(
+                                "update users set proposal=? where id=?",
+                                (json.dumps(data), user.get()),
+                            )
+                        return reply(
+                            f"No match within ₹{maximum} in {p.city}. Other eligible meals start at a cart total of ₹{minimum}. Nothing added. Show options up to ₹{minimum}?",
+                            "budget_review",
+                            minimum=minimum,
+                        )
+            if not found:
+                return reply(
+                    "No eligible local match. Which dish would you like to try instead?",
+                    "refuse",
+                )
+            alternative = True
+        d = found[0]["best_dish"]
+        if len(requests) == 1 and not query and not alternative:
+            for meal, pattern in meal_patterns.items():
+                if meal in t.split():
+                    d = next(
+                        (
+                            x["best_dish"]
+                            for x in found
+                            if re.search(pattern, x["best_dish"]["name"], re.I)
+                            and x["best_dish"]["price"] * n + balance <= p.budget
+                        ),
+                        d,
+                    )
+                    break
+        selected.append((d, n))
+        balance += n * d["price"]
+    lines = [dict(dish_id=d["id"], quantity=n) for d, n in selected]
+    args = dict(
+        **lines[0],
+        additional=lines[1:],
         mode="replace" if old else "add",
         replace_id=old["id"] if old else None,
+        expected_cart=expected,
+        exclude_allergens=avoid,
+        diet=opts.get("diet"),
+        max_total=maximum,
+        max_eta=opts.get("max_eta"),
     )
+    if (
+        alternative
+        or inferred
+        or t.startswith(("show", "suggest", "recommend", "find"))
+    ):
+        with tx() as c:
+            c.execute(
+                "update users set proposal=? where id=?",
+                (json.dumps(dict(args=args, until=time.time() + 300)), user.get()),
+            )
+        names = ", ".join(
+            f"{n} × {d['name']} ({', '.join(d['allergens']) or 'no listed allergens'})"
+            for d, n in selected
+        )
+        reason = (
+            f"No exact match in {p.city}. Alternative: "
+            if alternative
+            else "Suggestion: "
+        )
+        warning = (
+            " This total needs two confirmations."
+            if balance > 2000 or balance > p.budget
+            else ""
+        )
+        return reply(
+            f"{reason}{names}. Cart would be ₹{balance}.{warning} Add and review?",
+            "alternative" if alternative else "suggest",
+            suggestions=[dict(d, quantity=n) for d, n in selected],
+        )
+    await call("add_to_cart", **args)
     return await preview()
 
 
+cuisines = [
+    "dessert",
+    "south indian",
+    "north indian",
+    "street food",
+    "seafood",
+    "healthy",
+    "chinese",
+]
+meal_patterns = {
+    "breakfast": "dosa|idli|upma|paratha",
+    "lunch": "thali|rice|dal|biryani",
+    "dinner": "paneer|rice|biryani",
+    "snack": "chaat|puri|pav",
+}
 vocabulary = set(
-    re.findall("[a-z]+", " ".join(d.name.lower().split(" (")[0] for d in dishes.values()))
+    re.findall(
+        "[a-z]+", " ".join(d.name.lower().split(" (")[0] for d in dishes.values())
+    )
 ) - {"veg"}
+numbers = dict(
+    one=1,
+    two=2,
+    three=3,
+    four=4,
+    five=5,
+    six=6,
+    seven=7,
+    eight=8,
+    nine=9,
+    ten=10,
+    ek=1,
+    do=2,
+    teen=3,
+    chaar=4,
+    paanch=5,
+    das=10,
+)
+
+
+def count(t):
+    t = re.sub(r"\b(?:kar|de|la|kardo) do\b", "", t)
+    m = re.search(r"\b(?:\d+|" + "|".join(numbers) + r")\b", t)
+    if m:
+        return int(m[0]) if m[0].isdigit() else numbers[m[0]]
+
+
+def translate(text):
+    t = text.lower().strip(" .!?").replace("₹2,000", "₹2000")
+    t = re.sub(r"(?<=\d),(?=\d{3}\b)", "", t)
+    t = re.sub(r"\b(\d+)\s*(?:bucks|rupees|rs)\b", r"₹\1", t)
+    for a, b in {
+        "बिना": "bina",
+        "दो": "do",
+        "एक": "ek",
+        "डोसा": "dosa",
+        "पनीर": "paneer",
+        "और": "aur",
+        "दूध": "milk",
+        "मूंगफली": "peanut",
+        "तीखा": "spicy",
+        "नहीं": "nahi",
+        "रुपये": "rupees",
+        "मिनट": "minutes",
+        "moongfali": "peanut",
+        "mungfali": "peanut",
+        "doodh": "milk",
+        "dudh": "milk",
+        "shakahari": "vegetarian",
+        "meetha": "dessert",
+        "biryaniyaan": "biryani",
+        "kam mirch": "mild",
+        "zyada mirch": "spicy",
+        "ke niche": "ke neeche",
+        "order track karo": "track order",
+        "order cancel karo": "cancel order",
+        "haan ji": "haan",
+    }.items():
+        t = t.replace(a, b)
+    return re.sub(r"\b([a-z]+)s\b", lambda m: m[1] if m[1] in vocabulary else m[0], t)
+
+
+def exclusions(t):
+    names = r"(?:tree[ _-]?nuts?|groundnuts?|peanuts?|nuts?|milk|dairy|gluten|wheat|shellfish|eggs?|soy[a]?|cashews?|almonds?|walnuts?)"
+    separator = r"(?:\s*(?:,|/|&|\band\b|\bor\b|\baur\b)\s*(?:and\s+)?)"
+    group = names + r"\b(?:" + separator + names + r"\b)*"
+    avoid = set()
+
+    def collect(m):
+        for a in re.findall(names, m[0]):
+            a = normalize(a.replace("-", " "))
+            avoid.add("tree_nut" if a in ("cashew", "almond", "walnut") else a)
+        return " "
+
+    # Parse lists with conjunctions before the dish splitter. Unknown exclusions fail closed.
+    if re.search(
+        r"\b(?:no|without|allergic to|avoid|exclude|bina)\s+"
+        + group
+        + separator
+        + r"(?!(?:"
+        + names
+        + r")\b)(?!(?:i|under|within|in|vegetarian|veg|jain|spicy|mild|make|please|delivered|arriv\w*|for|with|no|without|avoid|allergic|bina)\b)[a-z]+",
+        t,
+    ):
+        return None, []
+    t = re.sub(
+        r"\b(?:no|without|allergic to|avoid|exclude|bina|free of)\s+" + group,
+        collect,
+        t,
+    )
+    t = re.sub(
+        r"\b" + group + r"[- ](?:free|allergy|allergies|nahi|mat dalna)\b", collect, t
+    )
+    if re.search(r"\b(?:without|allerg\w*|avoid|exclude|bina|no|free|nahi)\b", t):
+        return None, []
+    return t.strip(), sorted(avoid)
+
+
+async def semantic_search(phrase):
+    """Optional local Ollama tool caller. A suggestion must still pass normal policy and consent."""
+    import httpx, os
+
+    model = os.getenv("OLLAMA_MODEL")
+    if not model:
+        return ""
+    schema = {
+        "type": "function",
+        "function": {
+            "name": "search_restaurants",
+            "description": "Find a dish by name. Do not call for ambiguous requests.",
+            "parameters": {
+                "type": "object",
+                "properties": {"query": {"type": "string"}},
+                "required": ["query"],
+            },
+        },
+    }
+    try:
+        async with httpx.AsyncClient(timeout=12, trust_env=False) as client:
+            r = await client.post(
+                "http://127.0.0.1:11434/api/chat",
+                json={
+                    "model": model,
+                    "stream": False,
+                    "tools": [schema],
+                    "messages": [
+                        {
+                            "role": "system",
+                            "content": "Translate clear food requests into a short English menu query. Do not guess vague meals or process checkout.",
+                        },
+                        {"role": "user", "content": phrase},
+                    ],
+                },
+            )
+            fn = r.raise_for_status().json()["message"]["tool_calls"][0]["function"]
+            words = fn["arguments"]["query"].lower().split()
+            if (
+                fn["name"] == "search_restaurants"
+                and 1 <= len(words) <= 5
+                and set(words) <= vocabulary
+            ):
+                return " ".join(words)
+    except (
+        httpx.HTTPError,
+        ValueError,
+        TypeError,
+        AttributeError,
+        IndexError,
+        KeyError,
+    ):
+        pass
+    return ""
