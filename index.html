@@ -1,0 +1,1279 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Twiggy Genie • Food ordering</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #f7f6ef;
+      color: #18372d;
+      font:
+        15px/1.5 system-ui,
+        sans-serif;
+      --ink: #153e30;
+      --leaf: #176343;
+      --lime: #cef77c;
+      --line: #e3e6db;
+    }
+    button,
+    input,
+    select {
+      font: inherit;
+      color: inherit;
+    }
+    button {
+      border: none;
+      background: transparent;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 9px 14px;
+      border-radius: 24px;
+      transition: 0.15s;
+    }
+    button:hover {
+      background: #e6efdc;
+      transform: translateY(-1px);
+    }
+    button:disabled {
+      opacity: 0.45;
+      cursor: default;
+    }
+    button:focus-visible,
+    input:focus-visible,
+    select:focus-visible {
+      outline: 3px solid #8ec94b;
+    }
+    h1,
+    h2,
+    h3,
+    p {
+      margin: 0;
+    }
+    h2 {
+      letter-spacing: -0.7px;
+      font-size: 21px;
+    }
+    small,
+    .muted {
+      color: #607168;
+      font-size: 13px;
+    }
+    header {
+      background: white;
+      border-bottom: 1px solid var(--line);
+    }
+    nav,
+    main {
+      width: min(1190px, 93%);
+      margin: auto;
+    }
+    nav,
+    .row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    nav {
+      height: 76px;
+    }
+    .spread {
+      justify-content: space-between;
+    }
+    .brand {
+      font-size: 25px;
+      font-weight: 850;
+      letter-spacing: -1.5px;
+      margin-right: auto;
+    }
+    .brand span {
+      font-weight: 500;
+      color: #497758;
+    }
+    .logo {
+      width: 39px;
+      height: 39px;
+      background: var(--ink);
+      border-radius: 14px;
+      display: grid;
+      place-items: center;
+      color: var(--lime);
+      font-size: 25px;
+    }
+    .primary,
+    .active,
+    .primary:hover {
+      background: var(--ink);
+      color: white;
+    }
+    .primary:hover {
+      background: #286046;
+    }
+    .outline {
+      border: 1px solid #d8e0d4;
+      background: white;
+    }
+    .accent {
+      background: var(--lime);
+      color: var(--ink);
+    }
+    .accent:hover {
+      background: #dafa99;
+    }
+    main {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 340px;
+      gap: 24px;
+      margin-top: 26px;
+      margin-bottom: 30px;
+    }
+    .panel,
+    aside,
+    dialog {
+      background: white;
+      border: 1px solid var(--line);
+      border-radius: 25px;
+      box-shadow: 0 4px 14px #21321a04;
+    }
+    .panel {
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      height: calc(100dvh - 134px);
+      min-height: 580px;
+    }
+    .tabs {
+      display: flex;
+      padding: 14px 19px;
+      gap: 6px;
+      border-bottom: 1px solid var(--line);
+      align-items: center;
+    }
+    .tabs button {
+      font-size: 14px;
+    }
+    .tabs small {
+      margin-left: auto;
+    }
+    .dot {
+      display: inline-block;
+      background: #399758;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      margin-right: 6px;
+    }
+    #chat,
+    #browse {
+      flex: 1;
+      overflow: auto;
+      padding: 22px;
+      scroll-behavior: smooth;
+    }
+    .hero {
+      background: #143e32;
+      color: #fffdf2;
+      border-radius: 21px;
+      position: relative;
+      overflow: hidden;
+      padding: 29px 28px;
+    }
+    .hero h1 {
+      font-family: Georgia, serif;
+      font-weight: 400;
+      letter-spacing: -1.5px;
+      line-height: 1.05;
+      font-size: clamp(35px, 4vw, 54px);
+      margin: 12px 0;
+    }
+    .hero em {
+      color: var(--lime);
+    }
+    .hero p {
+      color: #d7e7da;
+      font-size: 14px;
+      max-width: 60%;
+    }
+    .kicker {
+      font-size: 11px;
+      font-weight: 750;
+      letter-spacing: 1.7px;
+      color: var(--lime);
+    }
+    .hero svg {
+      position: absolute;
+      right: 1%;
+      top: 2%;
+      height: 96%;
+      width: 39%;
+    }
+    .prompts {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin: 16px 0;
+    }
+    .prompts button {
+      font-size: 13px;
+      border: 1px solid var(--line);
+      padding: 10px 14px;
+    }
+    .prompts b {
+      margin-right: 6px;
+    }
+    #compose {
+      margin: 0 19px 17px;
+      padding: 8px;
+      display: flex;
+      align-items: center;
+      border-radius: 22px;
+      border: 1px solid #ccd8cc;
+      box-shadow: 0 4px 14px #17392c0d;
+    }
+    #compose input,
+    #search input {
+      flex: 1;
+      min-width: 0;
+      border: none;
+      padding: 10px;
+      background: transparent;
+    }
+    #compose button {
+      padding: 8px 12px;
+    }
+    .send {
+      font-size: 21px;
+      width: 45px;
+    }
+    aside {
+      align-self: start;
+      padding: 22px;
+      max-height: calc(100dvh - 134px);
+      overflow: auto;
+    }
+    hr {
+      border: 0;
+      border-top: 1px solid var(--line);
+      margin: 17px 0;
+    }
+    .empty {
+      text-align: center;
+      padding: 30px 10px;
+    }
+    .empty svg {
+      width: 84px;
+      margin-bottom: 10px;
+    }
+    .empty p {
+      margin: 6px auto 16px;
+      max-width: 205px;
+    }
+    .wide {
+      width: 100%;
+      padding: 13px;
+    }
+    .profile {
+      background: #f4f6ee;
+      border-radius: 16px;
+      padding: 15px;
+      margin-top: 18px;
+      overflow-wrap: anywhere;
+    }
+    .profile button {
+      font-size: 13px;
+      padding: 5px;
+      color: #256341;
+    }
+    .profile small {
+      display: block;
+      margin-top: 5px;
+    }
+    .tag {
+      border-radius: 16px;
+      background: #edf4e5;
+      padding: 5px 10px;
+      font-size: 12px;
+    }
+    .bubble {
+      max-width: 86%;
+      width: fit-content;
+      background: #f0f4ec;
+      padding: 12px 16px;
+      margin: 10px 0;
+      border-radius: 17px 17px 17px 3px;
+      overflow-wrap: anywhere;
+    }
+    .mine {
+      margin-left: auto;
+      background: var(--ink);
+      color: white;
+      border-radius: 17px 17px 3px 17px;
+    }
+    .trace {
+      font: 12px/1.7 monospace;
+      color: #547363;
+      overflow-wrap: anywhere;
+    }
+    .item {
+      padding: 14px 0;
+      border-bottom: 1px solid var(--line);
+    }
+    .item small {
+      display: block;
+      margin: 4px 0;
+    }
+    .qty button {
+      padding: 4px 11px;
+      border: 1px solid var(--line);
+    }
+    .qty {
+      font-size: 14px;
+    }
+    .warn {
+      color: #9c441c;
+      background: #fff1df;
+      border-radius: 12px;
+      padding: 9px;
+      margin-top: 9px;
+    }
+    dialog {
+      width: min(440px, 94%);
+      color: inherit;
+      padding: 24px;
+      max-height: 92dvh;
+    }
+    dialog::backdrop {
+      background: #0c271f73;
+      backdrop-filter: blur(4px);
+    }
+    label {
+      display: block;
+      font-weight: 600;
+      font-size: 13px;
+      margin: 10px 0;
+    }
+    label input,
+    select,
+    #search {
+      display: block;
+      width: 100%;
+      padding: 10px;
+      border: 1px solid #d8dfd6;
+      border-radius: 12px;
+      background: white;
+      margin-top: 5px;
+      font-size: 16px;
+      font-weight: 400;
+    }
+    #search {
+      display: flex;
+      padding: 4px;
+    }
+    .row label {
+      flex: 1;
+      min-width: 0;
+    }
+    #cartToggle,
+    #closeCart,
+    [hidden] {
+      display: none !important;
+    }
+    #notice {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #46281b;
+      color: white;
+      border-radius: 15px;
+      padding: 12px 20px;
+      z-index: 8;
+    }
+    @media (max-width: 900px) {
+      main {
+        grid-template-columns: 1fr;
+        margin: 12px auto;
+      }
+      nav {
+        height: 65px;
+        gap: 4px;
+      }
+      #cartToggle,
+      #closeCart {
+        display: block !important;
+      }
+      aside {
+        display: none;
+      }
+      aside.open {
+        display: block;
+        position: fixed;
+        inset: auto 0 0;
+        z-index: 5;
+        max-height: 82dvh;
+        border-radius: 24px 24px 0 0;
+        box-shadow: 0 0 0 100vh #132e2466;
+      }
+      .panel {
+        height: calc(100dvh - 90px);
+        min-height: 440px;
+      }
+      .brand {
+        font-size: 20px;
+        gap: 6px;
+      }
+      .logo {
+        width: 31px;
+        height: 31px;
+        font-size: 20px;
+      }
+      nav button {
+        font-size: 13px;
+        padding: 8px;
+      }
+      .tabs {
+        padding: 9px;
+      }
+      .tabs button {
+        padding: 8px 10px;
+      }
+      #chat,
+      #browse {
+        padding: 12px;
+      }
+      .hero {
+        padding: 22px 16px;
+      }
+      .hero p {
+        font-size: 12px;
+      }
+      .hero svg {
+        right: 0;
+        width: 42%;
+      }
+      #compose {
+        margin: 0 10px 10px;
+        padding: 5px;
+      }
+      #compose input {
+        font-size: 16px;
+      }
+      #compose button {
+        padding: 8px;
+      }
+      .prompts button {
+        padding: 8px 10px;
+      }
+      .prompts {
+        gap: 5px;
+      }
+      .tabs small {
+        font-size: 11px;
+      }
+      .bubble {
+        max-width: 96%;
+      }
+    }
+    @media (max-width: 500px) {
+      .brand span,
+      .tabs small,
+      #location {
+        display: none;
+      }
+      .hero h1 {
+        font-size: 33px;
+      }
+      .hero svg {
+        top: 10%;
+      }
+      .tabs {
+        justify-content: space-between;
+      }
+      .hero .kicker {
+        font-size: 10px;
+      }
+    }
+
+    #cards {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 10px;
+    }
+    .pick {
+      background: #faf7ef;
+      border: 1px solid #ede7d8;
+      border-radius: 18px;
+      padding: 13px 15px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .pick:nth-child(2) {
+      background: #f2f6ed;
+      border-color: #e3eadb;
+    }
+    .pick .row {
+      margin-top: auto;
+    }
+    .pick button {
+      padding: 6px 13px;
+    }
+    @media (max-width: 570px) {
+      #cards {
+        grid-template-columns: 1fr;
+      }
+      .pick:nth-child(2) {
+        display: none;
+      }
+    }
+  </style>
+  <header>
+    <nav>
+      <div class="brand row">
+        <div class="logo">✦</div>
+        <div>Twiggy<span> Genie</span></div>
+      </div>
+      <button id="location" onclick="account('profile')">Bengaluru</button>
+      <button
+        id="accountBtn"
+        class="outline"
+        onclick="account(guest ? 'login' : 'profile')"
+      >
+        Sign in
+      </button>
+      <button
+        id="cartToggle"
+        class="primary"
+        onclick="el('side').classList.toggle('open')"
+      >
+        Cart ₹0
+      </button>
+    </nav>
+  </header>
+  <main>
+    <section class="panel">
+      <div class="tabs">
+        <button id="chatTab" class="active" onclick="tab(false)">✦ Genie</button
+        ><button id="menuTab" onclick="tab(true)">Explore menus</button
+        ><button onclick="account('profile')" id="city">Bengaluru</button
+        ><small><i class="dot"></i>Simulator online</small>
+      </div>
+      <div id="chat" aria-live="polite">
+        <div class="hero">
+          <div class="kicker">
+            TWIGGY GENIE &nbsp; / &nbsp; <span id="meal"></span>
+          </div>
+          <h1>What are you<br /><em>craving?</em></h1>
+          <p>
+            Tell me your budget, spice level or delivery time. You’ll review
+            every order.
+          </p>
+          <svg viewBox="0 0 260 205" aria-hidden="true">
+            <circle cx="138" cy="106" r="91" fill="#245641" />
+            <path
+              d="M195 6l-56 103M224 17l-70 94"
+              stroke="#ffbf75"
+              stroke-width="6"
+              stroke-linecap="round"
+            />
+            <ellipse cx="133" cy="184" rx="93" ry="8" fill="#0a2c23" />
+            <ellipse
+              cx="131"
+              cy="105"
+              rx="94"
+              ry="42"
+              fill="#f59a62"
+              stroke="#ffebc9"
+              stroke-width="7"
+            />
+            <g
+              fill="none"
+              stroke="#ffdb7d"
+              stroke-width="7"
+              stroke-linecap="round"
+            >
+              <path
+                d="M70 100q20-62 77-21t39 23M66 109q19-61 72-20t50 24M79 111q19-41 55-13t43 19M100 117q7-20 29-5"
+              />
+            </g>
+            <g fill="#b3e478" stroke="#76a44b" stroke-width="2">
+              <path
+                d="M75 109Q24 96 41 61Q75 63 75 109M74 109Q43 62 79 47Q99 70 74 109M76 108Q83 65 113 69Q111 99 76 108"
+              />
+            </g>
+            <ellipse
+              cx="177"
+              cy="89"
+              rx="32"
+              ry="27"
+              fill="#fff9df"
+              transform="rotate(-32 177 89)"
+            />
+            <circle cx="178" cy="90" r="15" fill="#ffad20" />
+            <path
+              d="M35 106Q44 181 131 184Q211 181 227 106Q144 147 35 106"
+              fill="#ff7946"
+            />
+            <path
+              d="M35 105Q133 153 227 105"
+              fill="none"
+              stroke="#ffebc9"
+              stroke-width="7"
+              stroke-linecap="round"
+            />
+            <path
+              d="M98 140q5 14 10 0M153 140q5 14 10 0M121 153q9 12 20 0"
+              fill="none"
+              stroke="#492b22"
+              stroke-width="4"
+              stroke-linecap="round"
+            />
+            <path
+              fill="#ddff87"
+              d="M25 17l4 14 14 4-14 4-4 14-4-14-14-4 14-4zM231 121l4 13 13 4-13 4-4 13-4-13-13-4 13-4z"
+            />
+          </svg>
+        </div>
+        <div class="prompts" id="ideas"></div>
+        <div id="picks"></div>
+        <div id="log"></div>
+      </div>
+      <div id="browse" hidden>
+        <form id="search">
+          <input
+            placeholder="Dish, restaurant or cuisine"
+            aria-label="Search menus"
+            id="query"
+          /><button class="primary">Search</button>
+        </form>
+        <div class="row">
+          <label
+            >Max ₹<input
+              id="price"
+              type="number"
+              min="1"
+              placeholder="Any" /></label
+          ><label
+            >Minutes<input
+              id="eta"
+              type="number"
+              min="1"
+              placeholder="Any" /></label
+          ><label
+            >Rating<select id="rating">
+              <option value="0">Any</option>
+              <option>4</option>
+              <option>4.5</option>
+            </select></label
+          >
+        </div>
+        <div id="results"></div>
+      </div>
+      <form id="compose">
+        <input
+          id="text"
+          autocomplete="off"
+          placeholder="Ask Genie or type in Hinglish…"
+          aria-label="Message Genie"
+          maxlength="500"
+          required
+        /><button type="button" id="mic" aria-label="Speak" title="Speak">
+          <svg
+            width="19"
+            height="22"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+          >
+            <rect x="6" y="2" width="7" height="12" rx="4" />
+            <path d="M2 10a7.5 7.5 0 0 0 15 0M9.5 18v4" />
+          </svg></button
+        ><button class="send primary" aria-label="Send">↑</button>
+      </form>
+    </section>
+    <aside id="side">
+      <div class="row spread">
+        <h2>Your cart</h2>
+        <small class="tag" id="count">0 items</small
+        ><button id="closeCart" onclick="closeSide()">✕</button>
+      </div>
+      <hr />
+      <div id="lines"></div>
+      <div id="totals"></div>
+      <div id="profile" class="profile"></div>
+      <hr />
+      <div class="row spread">
+        <button class="outline" onclick="ask('track order')">Track order</button
+        ><button onclick="ask('my usual')">My usual</button>
+      </div>
+      <p class="muted" style="margin-top: 15px">
+        Demo orders only. No real payment or delivery.
+      </p>
+    </aside>
+  </main>
+  <dialog id="modal">
+    <div class="row spread">
+      <h2 id="heading"></h2>
+      <button onclick="el('modal').close()">✕</button>
+    </div>
+    <form id="settings">
+      <div id="credentials">
+        <label
+          >Email<input type="email" id="email" autocomplete="email" /></label
+        ><label
+          >Password<input
+            type="password"
+            id="password"
+            minlength="8"
+            placeholder="8+ characters"
+        /></label>
+      </div>
+      <div id="prefs">
+        <div class="row">
+          <label
+            >City<select id="town">
+              <option>Bengaluru</option>
+              <option>Mumbai</option>
+              <option>Delhi</option>
+              <option>Hyderabad</option>
+              <option>Pune</option>
+              <option>Chennai</option>
+            </select></label
+          ><label
+            >Diet<select id="diet">
+              <option value="veg">Vegetarian</option>
+              <option value="jain">Jain</option>
+              <option value="eggetarian">Eggetarian</option>
+              <option value="nonveg">Non-veg</option>
+            </select></label
+          >
+        </div>
+        <label>Address<input id="address" required maxlength="240" /></label>
+        <details>
+          <summary>Delivery coordinates (optional)</summary>
+          <div class="row">
+            <label>Latitude<input id="lat" type="number" step="any" /></label
+            ><label>Longitude<input id="lng" type="number" step="any" /></label>
+          </div>
+        </details>
+        <small>ETA uses the city centre unless coordinates are set.</small>
+        <label
+          >Budget in ₹<input
+            id="budget"
+            type="number"
+            min="1"
+            max="100000"
+            required
+        /></label>
+        <label
+          >Allergens, separated by commas<input
+            id="allergens"
+            placeholder="peanut, dairy"
+        /></label>
+        <small
+          >Peanut, tree nut, dairy, egg, soy, gluten and shellfish. Other
+          allergens block ordering.</small
+        >
+        <p class="muted" id="reset"></p>
+      </div>
+      <p id="error" style="color: #a63d15"></p>
+      <button class="wide primary" id="save"></button>
+    </form>
+    <button id="switch" class="wide"></button>
+  </dialog>
+  <div id="notice" hidden role="alert"></div>
+  <script>
+    const el = (id) => document.getElementById(id),
+      val = (id) => el(id).value;
+    let token = localStorage.twiggy || "",
+      guest = localStorage.guest !== "false",
+      p = {},
+      basket = {},
+      ticket = null,
+      extra = false,
+      busy = false,
+      mode,
+      watcher,
+      timer;
+    const node = (tag, text = "", cls = "") => {
+      let e = document.createElement(tag);
+      e.textContent = text;
+      e.className = cls;
+      return e;
+    };
+    function btn(label, fn, cls = "") {
+      let b = node("button", label, cls);
+      b.type = "button";
+      b.onclick = fn;
+      return b;
+    }
+    function notice(s) {
+      el("notice").textContent = s;
+      el("notice").hidden = false;
+      clearTimeout(timer);
+      timer = setTimeout(() => (el("notice").hidden = true), 4000);
+    }
+    async function request(path, body, method = body ? "POST" : "GET") {
+      let r = await fetch("/api/" + path, {
+        method,
+        headers: {
+          Authorization: "Bearer " + token,
+          "Content-Type": "application/json",
+        },
+        body: body ? JSON.stringify(body) : undefined,
+      });
+      if (!r.ok) {
+        let d = (await r.json()).detail;
+        throw Error(
+          typeof d === "string"
+            ? d
+            : d?.[0]?.msg || "Please check your details",
+        );
+      }
+      return r;
+    }
+    async function api(...args) {
+      return (await request(...args)).json();
+    }
+    const tool = (name, args = {}) => api("tools/" + name, args);
+    const closeSide = () => el("side").classList.remove("open");
+    function tab(menu) {
+      closeSide();
+      el("browse").hidden = !menu;
+      el("chat").hidden = menu;
+      el("compose").hidden = menu;
+      el("menuTab").classList.toggle("active", menu);
+      el("chatTab").classList.toggle("active", !menu);
+      if (menu) search();
+    }
+    function account(kind) {
+      mode = kind;
+      closeSide();
+      el("heading").textContent = {
+        profile: "Delivery preferences",
+        login: "Welcome back",
+        signup: "Create account",
+      }[mode];
+      el("save").textContent = {
+        login: "Sign in",
+        signup: "Create account",
+        profile: "Save preferences",
+      }[mode];
+      el("credentials").hidden = mode === "profile";
+      el("prefs").hidden = mode === "login";
+      for (let id of ["email", "password"])
+        el(id).required = mode !== "profile";
+      for (let id of [
+        "town",
+        "address",
+        "diet",
+        "lat",
+        "lng",
+        "budget",
+        "allergens",
+      ])
+        el(id).value = p[id === "town" ? "city" : id] ?? "";
+      el("reset").textContent =
+        mode === "profile"
+          ? "Saving clears the cart and any pending preview."
+          : "A new account starts with an empty cart.";
+      el("switch").textContent =
+        mode === "login"
+          ? "Create an account"
+          : mode === "profile" && !guest
+            ? "Sign out"
+            : "Sign in";
+      el("switch").onclick = async () => {
+        if (mode === "profile" && !guest) {
+          await api("logout", {});
+          localStorage.removeItem("twiggy");
+          location.reload();
+        } else account(mode === "login" ? "signup" : "login");
+      };
+      el("error").textContent = "";
+      el("modal").showModal();
+    }
+    el("town").onchange = () => {
+      el("lat").value = el("lng").value = "";
+      el("address").value = "City centre";
+    };
+    el("settings").onsubmit = async (e) => {
+      e.preventDefault();
+      let profile = {
+        city: val("town"),
+        address: val("address"),
+        diet: val("diet"),
+        budget: +val("budget"),
+        allergens: val("allergens")
+          .split(",")
+          .map((s) => s.trim())
+          .filter(Boolean),
+        lat: val("lat") || null,
+        lng: val("lng") || null,
+      };
+      try {
+        if (mode === "profile") await api("profile", profile, "PUT");
+        else {
+          let r = await api(mode, {
+            email: val("email"),
+            password: val("password"),
+            profile,
+          });
+          localStorage.twiggy = r.token;
+          localStorage.guest = "false";
+        }
+        location.reload();
+      } catch (err) {
+        el("error").textContent = err.message;
+      }
+    };
+    async function refresh() {
+      basket = await tool("view_cart");
+      let a = el("lines"),
+        b = el("totals"),
+        n = basket.items.reduce((s, d) => s + d.quantity, 0);
+      a.replaceChildren();
+      b.replaceChildren();
+      el("count").textContent = n + " item" + (n === 1 ? "" : "s");
+      el("cartToggle").textContent = "Cart ₹" + basket.total;
+      if (!n) {
+        a.innerHTML =
+          '<div class="empty"><svg viewBox="0 0 100 92"><circle cx="50" cy="46" r="45" fill="#f0f5e6"/><g stroke="#184934" stroke-width="3" stroke-linejoin="round" fill="#d4f38c"><path d="M24 32h52l4 43H20Z"/><path d="M38 39V26a12 12 0 0 1 24 0v13M42 54q8 11 16 0" fill="none"/></g></svg><h3>Ready when you are</h3><p class="muted">Ask Genie for a meal or browse local kitchens.</p></div>';
+        a.firstChild.append(btn("Explore menus", () => tab(true), "outline"));
+        return;
+      }
+      for (let d of basket.items) {
+        let box = node("div", "", "item"),
+          row = node("div", "", "row spread"),
+          q = node("div", "", "row qty");
+        q.append(
+          btn("−", () => change(d, d.quantity - 1)),
+          node("b", d.quantity),
+          btn("+", () => change(d, d.quantity + 1)),
+        );
+        row.append(q, node("strong", "₹" + d.price * d.quantity));
+        box.append(node("b", d.name), node("small", details(d)), row);
+        a.append(box);
+      }
+      b.append(
+        node("h2", "₹" + basket.total + " · " + basket.eta_minutes + " min"),
+      );
+      if (basket.requires_extra_confirmation)
+        b.append(
+          node(
+            "p",
+            "Above budget or ₹2,000. Two confirmations required.",
+            "warn",
+          ),
+        );
+      b.append(btn("Review order →", () => ask("preview"), "wide primary"));
+    }
+    async function change(d, n) {
+      if (busy) return;
+      try {
+        await tool("add_to_cart", {
+          dish_id: d.id,
+          quantity: n ?? 1,
+          mode: n == null ? "add" : "set",
+        });
+        ticket = null;
+        document.querySelectorAll(".decision").forEach((e) => e.remove());
+        extra = false;
+        await refresh();
+        if (n == null) notice("Added " + d.name);
+      } catch (e) {
+        notice(e.message);
+      }
+    }
+    function details(d) {
+      return (
+        d.veg_type +
+        " · Spice " +
+        d.spice_level +
+        "/5 · " +
+        d.eta_minutes +
+        " min · " +
+        (d.allergens.join(", ") || "No listed allergens")
+      );
+    }
+    function dishRow(d) {
+      let row = node("div", "", "item"),
+        top = node("div", "", "row spread");
+      top.append(
+        node("b", d.name + " · ₹" + d.price),
+        btn("+ Add", () => change(d), "accent"),
+      );
+      row.append(top, node("small", details(d)));
+      return row;
+    }
+    async function search() {
+      let q = val("query").trim(),
+        cuisine =
+          /^(north indian|south indian|healthy|desserts?|chinese|seafood|street food)$/i.test(
+            q,
+          ),
+        root = el("results");
+      root.textContent = "Finding kitchens…";
+      try {
+        let args = {
+          query: cuisine ? "" : q,
+          cuisine: cuisine ? q : "",
+          max_price: +val("price") || null,
+          max_eta: +val("eta") || null,
+          min_rating: +val("rating"),
+        };
+        let r = await tool("search_restaurants", args);
+        root.replaceChildren(
+          node(
+            "small",
+            r.restaurants.length + " kitchens · " + p.city + " · " + p.diet,
+          ),
+        );
+        if (!r.restaurants.length)
+          root.append(
+            node(
+              "p",
+              "No matches. Try a different dish or adjust the filters.",
+            ),
+          );
+        for (let x of r.restaurants) {
+          let box = node("div", "", "item"),
+            head = node("div", "", "row spread");
+          head.append(
+            node("strong", x.name + " · ★ " + x.rating),
+            btn(
+              "Full menu →",
+              async () => {
+                let m = await tool("get_menu", { restaurant_id: x.id });
+                root.replaceChildren(
+                  btn("← Results", search),
+                  node("h2", x.name),
+                  node(
+                    "small",
+                    "Full profile-compatible menu · search limits cleared",
+                  ),
+                );
+                m.dishes.forEach((d) => root.append(dishRow(d)));
+                el("browse").scrollTop = 0;
+              },
+              "outline",
+            ),
+          );
+          box.append(head, node("small", x.cuisine), dishRow(x.best_dish));
+          root.append(box);
+        }
+      } catch (e) {
+        root.textContent = e.message;
+      }
+    }
+    el("search").onsubmit = (e) => {
+      e.preventDefault();
+      search();
+    };
+    for (let id of ["rating", "price", "eta"]) el(id).onchange = search;
+    function append(e) {
+      el("log").append(e);
+      el("chat").scrollTop = el("chat").scrollHeight;
+      return e;
+    }
+    async function stream(res, fn) {
+      let buffer = "";
+      for await (let chunk of res.body.pipeThrough(new TextDecoderStream())) {
+        let lines = (buffer + chunk).split("\n");
+        buffer = lines.pop();
+        for (let l of lines)
+          if (l.trim()) fn(JSON.parse(l.replace(/^data: /, "")));
+      }
+    }
+    async function follow(o) {
+      watcher?.abort();
+      document.querySelectorAll(".cancel").forEach((b) => b.remove());
+      watcher = new AbortController();
+      let r = await fetch("/api/events/" + o.order_id, {
+        headers: { Authorization: "Bearer " + token },
+        signal: watcher.signal,
+      });
+      if (!r.ok) return;
+      await stream(r, (x) => {
+        document.querySelectorAll(".cancel").forEach((b) => b.remove());
+        let box = append(
+          node(
+            "div",
+            "● " + x.status.replaceAll("_", " ") + " · ₹" + x.total,
+            "bubble",
+          ),
+        );
+        if (["PLACED", "ACCEPTED"].includes(x.status))
+          box.append(
+            btn("Cancel order", () => ask("cancel order"), "outline cancel"),
+          );
+      });
+    }
+    async function ask(text, speak = false) {
+      if (busy || !text.trim()) return;
+      busy = true;
+      el("picks").hidden = true;
+      document.querySelectorAll(".decision").forEach((e) => e.remove());
+      tab(false);
+      el("text").value = "";
+      append(node("div", text, "bubble mine"));
+      let trace = append(node("div", "", "trace")),
+        box = append(node("div", "", "bubble")),
+        result;
+      try {
+        let r = await request("chat", { text, ticket, extra });
+        ticket = null;
+        document.querySelectorAll(".decision").forEach((e) => e.remove());
+        extra = false;
+        await stream(r, (x) => {
+          if (x.tool)
+            trace.textContent += (trace.textContent ? " → " : "↳ ") + x.tool;
+          if (x.delta) box.textContent += x.delta;
+          if (x.kind) result = x;
+          el("chat").scrollTop = el("chat").scrollHeight;
+        });
+        ticket = result.preview?.confirmation_id || result.ticket || null;
+        extra = result.kind === "challenge";
+        await refresh();
+        if (ticket) {
+          let actions = node("div", "", "row decision");
+          actions.append(
+            btn(
+              extra ? "Yes, approve total" : "Yes, place order",
+              () => ask("yes"),
+              "primary",
+            ),
+            btn("No", () => ask("no"), "outline"),
+          );
+          box.append(actions);
+        }
+        if (result.suggestion)
+          box.append(btn("+ Add", () => change(result.suggestion), "accent"));
+        if (result.order)
+          follow(result.order).catch((e) => {
+            if (e.name !== "AbortError") notice("Tracking interrupted");
+          });
+        if (speak && window.speechSynthesis)
+          speechSynthesis.speak(new SpeechSynthesisUtterance(result.message));
+      } catch (e) {
+        box.textContent = e.message;
+      } finally {
+        busy = false;
+        el("chat").scrollTop = el("chat").scrollHeight;
+      }
+    }
+    el("compose").onsubmit = (e) => {
+      e.preventDefault();
+      ask(val("text"));
+    };
+    el("mic").onclick = () => {
+      let Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!Speech) return notice("Voice input unavailable in this browser");
+      let s = new Speech();
+      s.lang = "en-IN";
+      s.onresult = (e) => ask(e.results[0][0].transcript, true);
+      s.onerror = () => notice("Could not hear you. Check mic access.");
+      s.onend = () => (el("mic").style.background = "");
+      s.start();
+      el("mic").style.background = "#cef77c";
+    };
+    async function boot() {
+      if (token)
+        try {
+          p = await api("profile");
+        } catch {
+          token = "";
+        }
+      if (!token) {
+        token = localStorage.twiggy = (await api("eval/token", {})).token;
+        guest = true;
+        localStorage.guest = "true";
+        p = await api("profile");
+      }
+      el("accountBtn").textContent = guest ? "Sign in" : "Profile";
+      el("city").textContent = "⌖ " + p.city;
+      el("location").textContent = p.diet + " · ₹" + p.budget;
+      let card = el("profile"),
+        head = node("div", "", "row spread");
+      head.append(
+        node("strong", guest ? "Guest preferences" : "Preferences"),
+        btn("Edit", () => account("profile")),
+      );
+      card.append(
+        head,
+        node("small", p.address + ", " + p.city),
+        node("small", p.diet + " · ₹" + p.budget + " budget"),
+        node(
+          "small",
+          p.allergens.length
+            ? "Avoid " + p.allergens.join(", ")
+            : "No allergies set",
+        ),
+      );
+      let h = +new Date().toLocaleString("en-GB", {
+          hour: "2-digit",
+          hourCycle: "h23",
+          timeZone: "Asia/Kolkata",
+        }),
+        meal =
+          h < 11 ? "Breakfast" : h < 16 ? "Lunch" : h < 19 ? "Snack" : "Dinner";
+      el("meal").textContent = meal;
+      for (let [label, t] of [
+        ["✦  " + meal + " pick", meal],
+        ["Spicy under ₹300", "Something spicy under ₹300"],
+        ["Ready in 30 min", "Food in 30 minutes"],
+        ["Something sweet", "Dessert under ₹200"],
+      ])
+        el("ideas").append(btn(label, () => ask(t)));
+      await refresh();
+      const picks = el("picks"),
+        cards = node("div");
+      cards.id = "cards";
+      const options = (
+        await tool("search_restaurants", { max_price: p.budget })
+      ).restaurants;
+      const pattern = {
+        Breakfast: /dosa|idli|upma|paratha|vada/i,
+        Lunch: /thali|rice|biryani|dal/i,
+        Snack: /chaat|puri|pav|dabeli|chikki/i,
+        Dinner: /paneer|biryani|rice|chicken/i,
+      }[meal];
+      const score = (d) =>
+        Number(pattern.test(d.name)) * 10 + d.rating - d.eta_minutes / 100;
+      options.sort((a, b) => score(b.best_dish) - score(a.best_dish));
+      const seen = new Set();
+      for (let r of options) {
+        const d = r.best_dish,
+          key = d.name.split(" (")[0];
+        if (seen.has(key)) continue;
+        seen.add(key);
+        let c = node("div", "", "pick"),
+          row = node("div", "", "row spread");
+        row.append(
+          node("strong", "₹" + d.price + " · " + d.eta_minutes + " min"),
+          btn("+ Add", () => change(d), "outline"),
+        );
+        c.append(
+          node("small", "★ " + d.rating + "  ·  " + r.name),
+          node("strong", d.name),
+          node(
+            "small",
+            d.veg_type +
+              " · " +
+              (d.allergens.join(", ") || "No listed allergens"),
+          ),
+          row,
+        );
+        cards.append(c);
+        if (seen.size === 2) break;
+      }
+      if (seen.size)
+        picks.append(node("strong", meal + " picks in " + p.city), cards);
+    }
+    boot().catch((e) => notice(e.message));
+  </script>
+</html>

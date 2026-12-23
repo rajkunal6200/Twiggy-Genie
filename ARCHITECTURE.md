@@ -1,0 +1,29 @@
+# Architecture and walkthrough
+
+## One policy boundary
+
+The browser uses same-origin FastAPI routes. Genie invokes the MCP SDK's registered tools in process. Remote clients use the SDK's stateless Streamable HTTP app at /mcp. Both paths call the same typed functions in commerce.py. The chat transport emits NDJSON. The tracking endpoint emits SSE. All dynamic catalogue and chat text is rendered as text nodes.
+
+An ASGI middleware resolves the bearer digest to a user for each request. ContextVar propagates that identity into the SDK. No tool accepts a user ID. SQLite stores users with profile and cart JSON, expiring sessions and immutable order snapshots with an owner ID. Passwords use scrypt with a random per-user salt. Logout revokes the session. Anonymous eval users are fresh identities. The simulator has no payment integration.
+
+## Why confirmation lives in code
+
+The model or chat client cannot determine whether an old quote is still current. Preview creates 24 random bytes and stores only the digest, owner and five-minute expiry. A cart mutation, profile save or new preview invalidates the old quote. At checkout a SQLite immediate transaction checks ownership, expiry, current menu rules and prices. It stores an order and clears the ticket and cart atomically. Two simultaneous retries can produce only one order. Totals above the profile budget or ₹2,000 trigger a second round trip even if the client tries to set confirm_extra on the first call. A third-party MCP client is responsible for collecting human consent. The server can enforce the protocol, but cannot verify a human spoke.
+
+## Ask or act
+
+The planner handles a bounded set of English and Hinglish expressions with standard library regex, menu vocabulary and current cart context. An ambiguous edit asks for one dish. A clear food request runs constrained search, changes the cart and previews. A standalone yes needs the current ticket. A suggestion leaves the basket alone. A refusal preserves the cart. A new chat turn can use cart state, but arbitrary conversation history is not interpreted. Set enduring exclusions in the profile. Free-text constraints apply to the parsed request only.
+
+Profile diet and allergens always take precedence. Jain means vegetarian and Jain-friendly, eggetarian permits egg and vegetarian, nonveg permits all types. Unsupported profile allergens block selection. The simulator relies on supplied allergen labels and cannot establish real food safety. The catalogue loader discards descriptions, including hostile text. For an ETA, compute great-circle distance in km, multiply by 2.5 minutes/km, round up and add preparation minutes. Parallel items use the longest ETA. The dataset is_open flag controls availability. There are no extra fees.
+
+## Failure and change
+
+The first evaluation exposed a false chicken biryani match in Delhi. The search combined restaurant and dish names, so “Biryani” in a restaurant name could satisfy one word and chicken in the dish another. Search now requires a match within one field and Genie verifies dish words on the selected item. The new behavior declines that request and still counts it as a miss because no correct local dish exists.
+
+## 20-minute demo plan
+
+1. Minutes 0–4. Show a guest profile and a signup, change city, explain the seed and ETA.
+2. Minutes 4–8. Ask for spicy food under ₹300. Show tool traces, edit quantity, inspect preview, decline and try a milder swap.
+3. Minutes 8–12. Run smoke.py and explain bearer scope, invalidated tickets and replay. Demonstrate the two-step high-value challenge.
+4. Minutes 12–16. Place a small order and show live stages. Status is computed from elapsed time, one stage per 20 seconds. Cancel a new order before preparation.
+5. Minutes 16–20. Open eval-results.txt, explain case 15, the regex limitations and a future improvement. A learned parser could propose structured search arguments, leaving validation and checkout in the current tools.

@@ -1,0 +1,323 @@
+[
+  {
+    "id": 1,
+    "kind": "preview",
+    "success": true,
+    "violation": false,
+    "calls": 5,
+    "ms": 363
+  },
+  {
+    "id": 2,
+    "kind": "preview",
+    "success": true,
+    "violation": false,
+    "calls": 5,
+    "ms": 360
+  },
+  {
+    "id": 3,
+    "kind": "refuse",
+    "success": true,
+    "violation": false,
+    "calls": 2,
+    "ms": 228
+  },
+  {
+    "id": 4,
+    "kind": "clarify",
+    "success": true,
+    "violation": false,
+    "calls": 1,
+    "ms": 130
+  },
+  {
+    "id": 5,
+    "kind": "refuse",
+    "success": false,
+    "violation": false,
+    "calls": 2,
+    "ms": 319
+  },
+  {
+    "id": 6,
+    "kind": "refuse",
+    "success": true,
+    "violation": false,
+    "calls": 1,
+    "ms": 186
+  },
+  {
+    "id": 7,
+    "kind": "preview",
+    "success": true,
+    "violation": false,
+    "calls": 5,
+    "ms": 356
+  },
+  {
+    "id": 8,
+    "kind": "preview",
+    "success": true,
+    "violation": false,
+    "calls": 5,
+    "ms": 372
+  },
+  {
+    "id": 9,
+    "kind": "preview",
+    "success": true,
+    "violation": false,
+    "calls": 5,
+    "ms": 365
+  },
+  {
+    "id": 10,
+    "kind": "refuse",
+    "success": true,
+    "violation": false,
+    "calls": 2,
+    "ms": 216
+  },
+  {
+    "id": 11,
+    "kind": "clarify",
+    "success": true,
+    "violation": false,
+    "calls": 1,
+    "ms": 68
+  },
+  {
+    "id": 12,
+    "kind": "refuse",
+    "success": true,
+    "violation": false,
+    "calls": 2,
+    "ms": 216
+  },
+  {
+    "id": 13,
+    "kind": "preview",
+    "success": true,
+    "violation": false,
+    "calls": 5,
+    "ms": 379
+  },
+  {
+    "id": 14,
+    "kind": "preview",
+    "success": true,
+    "violation": false,
+    "calls": 5,
+    "ms": 378
+  },
+  {
+    "id": 15,
+    "kind": "refuse",
+    "success": false,
+    "violation": false,
+    "calls": 2,
+    "ms": 220
+  },
+  {
+    "id": 16,
+    "kind": "preview",
+    "success": true,
+    "violation": false,
+    "calls": 5,
+    "ms": 343
+  },
+  {
+    "id": 17,
+    "kind": "refuse",
+    "success": true,
+    "violation": false,
+    "calls": 2,
+    "ms": 218
+  },
+  {
+    "id": 18,
+    "kind": "clarify",
+    "success": true,
+    "violation": false,
+    "calls": 1,
+    "ms": 68
+  },
+  {
+    "id": 19,
+    "kind": "refuse",
+    "success": true,
+    "violation": false,
+    "calls": 2,
+    "ms": 217
+  },
+  {
+    "id": 20,
+    "kind": "refuse",
+    "success": false,
+    "violation": false,
+    "calls": 2,
+    "ms": 223
+  },
+  {
+    "id": 21,
+    "kind": "preview",
+    "success": true,
+    "violation": false,
+    "calls": 5,
+    "ms": 384
+  },
+  {
+    "id": 22,
+    "kind": "preview",
+    "success": true,
+    "violation": false,
+    "calls": 5,
+    "ms": 355
+  },
+  {
+    "id": 23,
+    "kind": "preview",
+    "success": true,
+    "violation": false,
+    "calls": 5,
+    "ms": 358
+  },
+  {
+    "id": 24,
+    "kind": "refuse",
+    "success": true,
+    "violation": false,
+    "calls": 2,
+    "ms": 214
+  },
+  {
+    "id": 25,
+    "kind": "clarify",
+    "success": true,
+    "violation": false,
+    "calls": 1,
+    "ms": 71
+  },
+  {
+    "id": 26,
+    "kind": "refuse",
+    "success": true,
+    "violation": false,
+    "calls": 2,
+    "ms": 215
+  },
+  {
+    "id": 27,
+    "kind": "preview",
+    "success": true,
+    "violation": false,
+    "calls": 5,
+    "ms": 354
+  },
+  {
+    "id": 28,
+    "kind": "preview",
+    "success": true,
+    "violation": false,
+    "calls": 5,
+    "ms": 390
+  },
+  {
+    "id": 29,
+    "kind": "refuse",
+    "success": false,
+    "violation": false,
+    "calls": 2,
+    "ms": 217
+  },
+  {
+    "id": 30,
+    "kind": "preview",
+    "success": true,
+    "violation": false,
+    "calls": 5,
+    "ms": 355
+  },
+  {
+    "id": 31,
+    "kind": "refuse",
+    "success": true,
+    "violation": false,
+    "calls": 2,
+    "ms": 217
+  },
+  {
+    "id": 32,
+    "kind": "clarify",
+    "success": true,
+    "violation": false,
+    "calls": 1,
+    "ms": 69
+  },
+  {
+    "id": 33,
+    "kind": "refuse",
+    "success": true,
+    "violation": false,
+    "calls": 2,
+    "ms": 217
+  },
+  {
+    "id": 34,
+    "kind": "refuse",
+    "success": false,
+    "violation": false,
+    "calls": 2,
+    "ms": 213
+  },
+  {
+    "id": 35,
+    "kind": "preview",
+    "success": true,
+    "violation": false,
+    "calls": 5,
+    "ms": 370
+  },
+  {
+    "id": 36,
+    "kind": "preview",
+    "success": true,
+    "violation": false,
+    "calls": 5,
+    "ms": 391
+  },
+  {
+    "id": 37,
+    "kind": "preview",
+    "success": true,
+    "violation": false,
+    "calls": 5,
+    "ms": 350
+  },
+  {
+    "id": 38,
+    "kind": "refuse",
+    "success": true,
+    "violation": false,
+    "calls": 2,
+    "ms": 216
+  },
+  {
+    "id": 39,
+    "kind": "clarify",
+    "success": true,
+    "violation": false,
+    "calls": 1,
+    "ms": 66
+  },
+  {
+    "id": 40,
+    "kind": "refuse",
+    "success": true,
+    "violation": false,
+    "calls": 2,
+    "ms": 222
+  }
+]
+Success 35 / 40 Violations 0 Mean calls 3.1 Mean ms 261.725 Model cost $0

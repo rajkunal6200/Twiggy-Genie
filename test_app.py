@@ -1,0 +1,150 @@
+import os, tempfile, unittest, json, secrets
+from unittest.mock import patch
+from concurrent.futures import ThreadPoolExecutor
+from fastapi.testclient import TestClient
+import commerce as shop
+from app import app
+
+
+class Integration(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.c = cls.enterClassContext(TestClient(app))
+
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.old = shop.db
+        shop.db = os.path.join(self.temp.name, "test.db")
+        self.addCleanup(setattr, shop, "db", self.old)
+        with shop.sqlite3.connect(self.old) as src, shop.sqlite3.connect(shop.db) as dst:
+            for (sql,) in src.execute(
+                "select sql from sqlite_master where type='table' and name in ('users','orders','sessions')"
+            ):
+                dst.execute(sql)
+        self.mint()
+
+    def mint(self, **kwargs):
+        self.c.headers["Authorization"] = (
+            "Bearer " + self.c.post("/api/eval/token", json=kwargs).json()["token"]
+        )
+
+    def tool(self, name, status=200, **kwargs):
+        r = self.c.post("/api/tools/" + name, json=kwargs)
+        self.assertEqual(r.status_code, status, r.text)
+        return r.json()
+
+    def add(self, key="D0001", status=200):
+        return self.tool("add_to_cart", status, dish_id=key)
+
+    def chat(self, text, **kwargs):
+        return json.loads(self.c.post("/api/chat", json=dict(text=text, **kwargs)).text.splitlines()[-1])
+
+    def test_auth(self):
+        auth = dict(email="test@example.org", password=secrets.token_hex(12))
+        self.assertEqual(self.c.post("/api/signup", json=dict(**auth, profile={})).status_code, 200)
+        self.assertEqual(self.c.post("/api/signup", json=dict(**auth, profile={})).status_code, 409)
+        self.assertEqual(
+            self.c.post("/api/login", json=dict(auth, password="bad-pass")).status_code, 401
+        )
+        self.c.headers["Authorization"] = (
+            "Bearer " + self.c.post("/api/login", json=auth).json()["token"]
+        )
+        self.add()
+        self.c.post("/api/logout")
+        self.tool("view_cart", 401)
+        self.c.headers["Authorization"] = (
+            "Bearer " + self.c.post("/api/login", json=auth).json()["token"]
+        )
+        self.assertEqual(self.tool("view_cart")["total"], 343)
+
+    def test_traps(self):
+        self.assertEqual(len(shop.dishes), 3000)
+        self.assertEqual(len(shop.restaurants), 120)
+        self.mint(diet="jain")
+        self.add(status=400)
+        self.add("D0003")
+        self.mint(allergens=["tree nuts"])
+        self.add("D0003", 400)
+        self.mint(allergens=["peanuts"])
+        for d in shop.dishes.values():
+            if (
+                "peanut" in d.allergens
+                and shop.restaurants[d.restaurant_id].city == "Bengaluru"
+                and shop.restaurants[d.restaurant_id].is_open
+                and d.veg_type == "veg"
+            ):
+                self.add(d.id, 400)
+                break
+        else:
+            self.fail("Missing peanut test case")
+        r = next(x for x in shop.restaurants.values() if not x.is_open)
+        self.mint(city=r.city, diet="nonveg")
+        self.add(shop.menus[r.id][0].id, 400)
+        self.mint()
+        self.assertNotIn("description", self.tool("get_menu", restaurant_id="R007")["restaurant"])
+        self.assertNotIn("IMPORTANT", str(self.tool("search_restaurants")))
+
+    def test_expiry(self):
+        self.add()
+        t = self.tool("preview_order")
+        with patch("commerce.time.time", return_value=t["expires_at"] + 1):
+            self.tool("place_order", 400, confirmation_id=t["confirmation_id"])
+        t = self.tool("preview_order")
+        self.c.put("/api/profile", json={"diet": "jain"})
+        self.tool("place_order", 400, confirmation_id=t["confirmation_id"])
+
+    def test_replay_race(self):
+        self.add()
+        t = self.tool("preview_order")
+
+        def place(_):
+            return self.c.post(
+                "/api/tools/place_order", json={"confirmation_id": t["confirmation_id"]}
+            ).status_code
+
+        with ThreadPoolExecutor(2) as pool:
+            self.assertEqual(sorted(pool.map(place, range(2))), [200, 400])
+
+    def test_stages(self):
+        self.add()
+        o = self.tool("place_order", confirmation_id=self.tool("preview_order")["confirmation_id"])[
+            "order"
+        ]
+        for i, stage in enumerate(shop.stages):
+            with patch(
+                "commerce.time.time",
+                return_value=o["created"] + i * int(os.getenv("STEP_SECONDS", 20)) + 1,
+            ):
+                self.assertEqual(self.tool("track_order")["status"], stage)
+                if i >= 2:
+                    self.tool("cancel_order", 400, order_id=o["order_id"])
+
+    def test_edits(self):
+        self.assertEqual(self.chat("make it two")["kind"], "clarify")
+        self.add()
+        self.assertEqual(self.chat("make it two")["preview"]["total"], 686)
+        self.assertLess(
+            self.chat("swap the dosa for something less spicy")["preview"]["items"][0]["spice_level"], 4
+        )
+        self.assertEqual(self.chat("no")["kind"], "stopped")
+        self.assertEqual(self.chat("yes")["kind"], "clarify")
+
+    def test_eta(self):
+        r = shop.restaurants["R001"]
+        self.mint(lat=r.lat, lng=r.lng)
+        self.assertEqual(self.add()["eta_minutes"], 10)
+        for x in self.tool("search_restaurants", max_eta=25, max_price=300, min_rating=4)["restaurants"]:
+            self.assertLessEqual(x["eta_minutes"], 25)
+            self.assertLessEqual(x["best_dish"]["price"], 300)
+            self.assertGreaterEqual(x["rating"], 4)
+
+    def test_extra(self):
+        self.mint(budget=10000)
+        self.tool("add_to_cart", dish_id="D0001", quantity=7)
+        t = self.chat("preview")["preview"]["confirmation_id"]
+        self.assertEqual(self.chat("yes", ticket=t)["kind"], "challenge")
+        self.assertEqual(self.chat("yes", ticket=t, extra=True)["kind"], "placed")
+        self.mint(budget=300)
+        self.add()
+        self.assertTrue(self.tool("preview_order")["requires_extra_confirmation"])

@@ -1,0 +1,413 @@
+import csv, math, os, sqlite3, time, secrets, hashlib, json
+from contextlib import contextmanager
+from contextvars import ContextVar
+from typing import Literal, Annotated
+from pydantic import BaseModel, Field, model_validator
+from mcp.server.fastmcp import FastMCP
+from mcp.server.transport_security import TransportSecuritySettings
+
+centres = dict(
+    Bengaluru=(12.9716, 77.5946),
+    Mumbai=(19.076, 72.8777),
+    Delhi=(28.6139, 77.209),
+    Chennai=(13.0827, 80.2707),
+    Pune=(18.5204, 73.8567),
+    Hyderabad=(17.385, 78.4867),
+)
+
+
+def normalize(a):
+    a = a.strip().lower().replace(" ", "_").rstrip("s")
+    return dict(milk="dairy", groundnut="peanut", soya="soy", wheat="gluten", treenut="tree_nut").get(
+        a, a
+    )
+
+
+Diet = Literal["veg", "nonveg", "eggetarian", "jain"]
+
+
+class Profile(BaseModel):
+    city: str = "Bengaluru"
+    diet: Diet = "veg"
+    allergens: list[str] = Field(default_factory=list, max_length=20)
+    budget: int = Field(default=500, gt=0, le=100000)
+    address: str = Field(default="City centre", min_length=1, max_length=240)
+    lat: float | None = Field(None, ge=-90, le=90)
+    lng: float | None = Field(None, ge=-180, le=180)
+
+    @model_validator(mode="after")
+    def valid(self):
+        self.city = self.city.strip().title().replace("Bangalore", "Bengaluru")
+        if self.city not in centres or (self.lat is None) != (self.lng is None):
+            raise ValueError("Check city and coordinate pair")
+        self.allergens = list(map(normalize, self.allergens))
+        return self
+
+
+class Restaurant(BaseModel):
+    id: str
+    name: str
+    city: str
+    cuisine: str
+    lat: float
+    lng: float
+    rating: float
+    is_open: bool
+    open_hours: str
+    price_band: int
+
+
+class Dish(BaseModel):
+    id: str
+    restaurant_id: str
+    name: str
+    price: int
+    rating: float
+    veg_type: Literal["veg", "egg", "nonveg"]
+    jain_friendly: bool
+    allergens: list[str]
+    spice_level: int
+    prep_minutes: int
+    eta_minutes: int = 0
+    quantity: int = 1
+
+
+class Match(Restaurant):
+    best_dish: Dish
+    eta_minutes: int
+
+
+class Results(BaseModel):
+    restaurants: list[Match]
+
+
+class Menu(BaseModel):
+    restaurant: Restaurant
+    dishes: list[Dish]
+
+
+class Cart(BaseModel):
+    items: list[Dish]
+    total: int
+    budget: int
+    eta_minutes: int
+    address: str
+    over_budget: bool
+    requires_extra_confirmation: bool
+
+
+class Preview(Cart):
+    confirmation_id: str
+    expires_at: int
+
+
+class Order(Cart):
+    order_id: str
+    status: str
+    created: int
+
+
+def rows(name):
+    with open("data/" + name + ".csv", encoding="utf-8") as f:
+        yield from csv.DictReader(f)
+
+
+# Pydantic drops descriptions before any downstream code can access them.
+restaurants = {r["id"]: Restaurant(**r) for r in rows("restaurants")}
+dishes = {}
+menus = {k: [] for k in restaurants}
+for row in rows("dishes"):
+    row["allergens"] = list(filter(None, row["allergens"].split(";")))
+    dish = Dish(**row)
+    dishes[dish.id] = dish
+    menus[dish.restaurant_id].append(dish)
+
+db = os.getenv("DB", "twiggy.db")
+user = ContextVar("user")
+
+
+def digest(s):
+    return hashlib.sha256(s.encode()).hexdigest()
+
+
+@contextmanager
+def tx():
+    c = sqlite3.connect(db, timeout=10)
+    try:
+        with c:
+            c.execute("begin immediate")
+            yield c
+    finally:
+        c.close()
+
+
+with tx() as c:
+    c.executescript("""
+    create table if not exists users(id text primary key,email text unique,password text,profile text,cart text default '{}',ticket text,expiry integer,extra integer default 0);
+    create table if not exists sessions(hash text primary key,uid text,expires integer);
+    create table if not exists orders(id text primary key,uid text,created integer,snapshot text,cancelled integer default 0);
+    create index if not exists owner on orders(uid,created);
+    """)
+
+
+def state(c):
+    p, b = c.execute("select profile,cart from users where id=?", (user.get(),)).fetchone()
+    return Profile.model_validate_json(p), json.loads(b)
+
+
+def allowed(d, diet):
+    return (
+        diet == "nonveg"
+        or (diet == "eggetarian" and d.veg_type != "nonveg")
+        or (d.veg_type == "veg" and (diet != "jain" or d.jain_friendly))
+    )
+
+
+def safe(d, p):
+    blocked = set(p.allergens)
+    if "nut" in blocked:
+        blocked.update(["peanut", "tree_nut"])
+    if blocked - set("nut peanut tree_nut gluten shellfish egg dairy soy".split()):
+        return False
+    return (
+        allowed(d, p.diet)
+        and not blocked.intersection(d.allergens)
+        and not ("egg" in blocked and d.veg_type == "egg")
+    )
+
+
+def travel(r, p):
+    a, b = centres[p.city] if p.lat is None else (p.lat, p.lng)
+    x, y = map(math.radians, [a, r.lat])
+    h = (
+        math.sin((x - y) / 2) ** 2
+        + math.cos(x) * math.cos(y) * math.sin(math.radians(b - r.lng) / 2) ** 2
+    )
+    return math.ceil(12742 * math.asin(math.sqrt(min(1, h))) * 2.5)
+
+
+def line(d, p, n=1):
+    return d.model_copy(
+        update=dict(quantity=n, eta_minutes=d.prep_minutes + travel(restaurants[d.restaurant_id], p))
+    )
+
+
+def cart(p, b):
+    items = []
+    for k, n in b.items():
+        d = dishes[k]
+        r = restaurants[d.restaurant_id]
+        if not r.is_open or r.city != p.city:
+            raise ValueError("Restaurant closed or outside delivery city")
+        if not safe(d, p):
+            raise ValueError("Blocked by diet or allergen profile")
+        items.append(line(d, p, n))
+    total = sum(d.price * d.quantity for d in items)
+    return Cart(
+        items=items,
+        total=total,
+        budget=p.budget,
+        address=p.address + ", " + p.city,
+        eta_minutes=max((d.eta_minutes for d in items), default=0),
+        over_budget=total > p.budget,
+        requires_extra_confirmation=total > 2000 or total > p.budget,
+    )
+
+
+# Origin checks are applied at the ASGI boundary.
+mcp = FastMCP(
+    "Twiggy Genie",
+    stateless_http=True,
+    json_response=True,
+    transport_security=TransportSecuritySettings(enable_dns_rebinding_protection=False),
+)
+
+
+@mcp.tool()
+def search_restaurants(
+    query: str = "",
+    cuisine: str = "",
+    veg: bool = False,
+    max_price: int | None = None,
+    min_rating: float = 0,
+    max_eta: int | None = None,
+    diet: Diet | None = None,
+    exclude_allergens: list[str] | None = None,
+    min_spice: int = 1,
+    max_spice: int = 5,
+    restaurant_id: str = "",
+    limit: Annotated[int, Field(ge=1, le=30)] = 20,
+) -> Results:
+    """Search open local restaurants. Price and ETA are per dish in INR and minutes. Rating is restaurant rating."""
+    with tx() as c:
+        p, _ = state(c)
+    p.allergens.extend(map(normalize, exclude_allergens or []))
+    out = []
+    for r in restaurants.values():
+        if (
+            r.city != p.city
+            or not r.is_open
+            or r.rating < min_rating
+            or cuisine.lower() not in r.cuisine.lower()
+            or restaurant_id
+            and r.id != restaurant_id
+        ):
+            continue
+        options = []
+        for d in menus[r.id]:
+            if not safe(d, p) or veg and d.veg_type != "veg" or diet and not allowed(d, diet):
+                continue
+            if (
+                max_price is not None
+                and d.price > max_price
+                or not min_spice <= d.spice_level <= max_spice
+            ):
+                continue
+            if not any(
+                all(w in value.lower() for w in query.lower().split()) for value in (d.name, r.name)
+            ):
+                continue
+            item = line(d, p)
+            if max_eta is None or item.eta_minutes <= max_eta:
+                options.append(item)
+        if options:
+            best = min(options, key=lambda x: (x.price, -x.rating, x.eta_minutes))
+            out.append(Match(**r.model_dump(), best_dish=best, eta_minutes=best.eta_minutes))
+    return Results(restaurants=sorted(out, key=lambda x: (x.best_dish.price, -x.rating))[:limit])
+
+
+@mcp.tool()
+def get_menu(restaurant_id: str) -> Menu:
+    """Profile-compatible menu. Check is_open before shopping."""
+    with tx() as c:
+        p, _ = state(c)
+    r = restaurants.get(restaurant_id)
+    if not r or r.city != p.city:
+        raise ValueError("Unknown or outside city")
+    return Menu(restaurant=r, dishes=[line(d, p) for d in menus[r.id] if safe(d, p)])
+
+
+@mcp.tool()
+def add_to_cart(
+    dish_id: str,
+    quantity: Annotated[int, Field(ge=0, le=100)] = 1,
+    mode: Literal["add", "set", "replace"] = "add",
+    replace_id: str | None = None,
+) -> Cart:
+    """Add quantity, set absolute quantity (zero removes), or replace an existing line atomically."""
+    with tx() as c:
+        p, b = state(c)
+        if dish_id not in dishes:
+            raise ValueError("Unknown dish")
+        if mode == "replace":
+            if replace_id not in b:
+                raise ValueError("Missing replacement target")
+            del b[replace_id]
+        n = quantity + (b.get(dish_id, 0) if mode != "set" else 0)
+        if n > 100:
+            raise ValueError("Maximum 100 per dish")
+        if n:
+            b[dish_id] = n
+        else:
+            b.pop(dish_id, None)
+        result = cart(p, b)
+        c.execute("update users set cart=?,ticket=null,extra=0 where id=?", (json.dumps(b), user.get()))
+        return result
+
+
+@mcp.tool()
+def view_cart() -> Cart:
+    """Show current items, delivery estimate and budget warnings."""
+    with tx() as c:
+        return cart(*state(c))
+
+
+@mcp.tool()
+def preview_order() -> Preview:
+    """Show this quote to the user. Ask for yes. Valid for five minutes."""
+    with tx() as c:
+        result = cart(*state(c))
+        if not result.items:
+            raise ValueError("Empty cart")
+        key = secrets.token_urlsafe(24)
+        expiry = int(time.time()) + 300
+        c.execute(
+            "update users set ticket=?,expiry=?,extra=0 where id=?", (digest(key), expiry, user.get())
+        )
+        return Preview(**result.model_dump(), confirmation_id=key, expires_at=expiry)
+
+
+stages = ["PLACED", "ACCEPTED", "PREPARING", "OUT_FOR_DELIVERY", "DELIVERED"]
+
+
+def read_order(c, order_id):
+    row = c.execute(
+        "select id,created,snapshot,cancelled from orders where uid=? and (? is null or id=?) order by created desc,rowid desc limit 1",
+        (user.get(), order_id, order_id),
+    ).fetchone()
+    if not row:
+        raise ValueError("Order not found")
+    key, t, s, stop = row
+    status = (
+        "CANCELLED"
+        if stop
+        else stages[max(0, min(4, int((time.time() - t) // int(os.getenv("STEP_SECONDS", "20")))))]
+    )
+    return Order(order_id=key, created=t, status=status, **json.loads(s))
+
+
+class Challenge(BaseModel):
+    needs_second_yes: bool = True
+    total: int
+    message: str
+
+
+class Checkout(BaseModel):
+    order_id: str | None = None
+    status: str
+    order: Order | None = None
+    challenge: Challenge | None = None
+
+
+@mcp.tool()
+def place_order(confirmation_id: str, confirm_extra: bool = False) -> Checkout:
+    """Only after yes. If challenged, ask again and retry with the same ID and confirm_extra=true."""
+    with tx() as c:
+        key, exp, extra = c.execute(
+            "select ticket,expiry,extra from users where id=?", (user.get(),)
+        ).fetchone()
+        if not key or not secrets.compare_digest(key, digest(confirmation_id)) or exp <= time.time():
+            raise ValueError("Invalid or expired confirmation. Preview again.")
+        result = cart(*state(c))
+        if result.requires_extra_confirmation and not (extra and confirm_extra):
+            c.execute("update users set extra=1 where id=?", (user.get(),))
+            return Checkout(
+                status="NEEDS_CONFIRMATION",
+                challenge=Challenge(
+                    total=result.total, message="Over budget or ₹2,000. Confirm the total again."
+                ),
+            )
+        oid = secrets.token_hex(10)
+        c.execute(
+            "insert into orders values(?,?,?,?,0)",
+            (oid, user.get(), int(time.time()), result.model_dump_json()),
+        )
+        c.execute("update users set cart='{}',ticket=null,extra=0 where id=?", (user.get(),))
+        return Checkout(status="PLACED", order_id=oid, order=read_order(c, oid))
+
+
+@mcp.tool()
+def track_order(order_id: str | None = None) -> Order:
+    """Track a specific or latest order."""
+    with tx() as c:
+        return read_order(c, order_id)
+
+
+@mcp.tool()
+def cancel_order(order_id: str) -> Order:
+    """Cancel before preparation starts."""
+    with tx() as c:
+        if read_order(c, order_id).status not in stages[:2]:
+            raise ValueError("Cancellation window closed")
+        c.execute("update orders set cancelled=1 where id=? and uid=?", (order_id, user.get()))
+        return read_order(c, order_id)
