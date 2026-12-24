@@ -3,49 +3,34 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Twiggy Genie • Food ordering</title>
+  <link rel="icon" href="/genie.webp" /><link
+    rel="preload"
+    as="image"
+    href="/paneer.webp"
+  />
   <style>
     * {
       box-sizing: border-box;
     }
+    :root {
+      --ink: #231e1c;
+      --soft: #726b67;
+      --red: #da3f0d;
+      --hot: #f24c16;
+      --peach: #fff0e6;
+      --line: #eae5df;
+      --leaf: #16704a;
+      --shadow: 0 5px 18px #50200506;
+    }
     body {
       margin: 0;
-      background: #f7f6ef;
-      color: #18372d;
+      color: var(--ink);
+      background: #fcfaf7;
       font:
         15px/1.5 system-ui,
+        Arial,
         sans-serif;
-      --ink: #153e30;
-      --leaf: #176343;
-      --lime: #cef77c;
-      --line: #e3e6db;
-    }
-    button,
-    input,
-    select {
-      font: inherit;
-      color: inherit;
-    }
-    button {
-      border: none;
-      background: transparent;
-      font-weight: 600;
-      cursor: pointer;
-      padding: 9px 14px;
-      border-radius: 24px;
-      transition: 0.15s;
-    }
-    button:hover {
-      background: #e6efdc;
-      transform: translateY(-1px);
-    }
-    button:disabled {
-      opacity: 0.45;
-      cursor: default;
-    }
-    button:focus-visible,
-    input:focus-visible,
-    select:focus-visible {
-      outline: 3px solid #8ec94b;
+      -webkit-font-smoothing: antialiased;
     }
     h1,
     h2,
@@ -54,356 +39,789 @@
       margin: 0;
     }
     h2 {
-      letter-spacing: -0.7px;
-      font-size: 21px;
+      font-size: 22px;
+      letter-spacing: -0.9px;
+      line-height: 1.2;
+    }
+    h3 {
+      font-size: 17px;
+      letter-spacing: -0.4px;
+    }
+    button,
+    input,
+    select {
+      font: inherit;
+      color: inherit;
+    }
+    button,
+    summary {
+      cursor: pointer;
+    }
+    button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      line-height: 1.25;
+      border: 1px solid transparent;
+      background: none;
+      font-weight: 650;
+      padding: 10px 14px;
+      border-radius: 12px;
+      transition:
+        background 0.18s,
+        box-shadow 0.18s,
+        transform 0.18s;
+      font-size: 14px;
+      white-space: nowrap;
+    }
+    button:hover {
+      color: var(--red);
+      background: #fff0e7;
+    }
+    button:active {
+      transform: scale(0.97);
+    }
+    button:disabled {
+      opacity: 0.55;
+      cursor: wait;
+    }
+    button:focus-visible,
+    summary:focus-visible,
+    input:focus-visible,
+    select:focus-visible {
+      outline: 3px solid #fb975e;
+      outline-offset: 2px;
     }
     small,
     .muted {
-      color: #607168;
       font-size: 13px;
+      line-height: 1.5;
+      color: var(--soft);
     }
-    header {
-      background: white;
-      border-bottom: 1px solid var(--line);
-    }
-    nav,
-    main {
-      width: min(1190px, 93%);
-      margin: auto;
-    }
-    nav,
-    .row {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-    nav {
-      height: 76px;
-    }
-    .spread {
-      justify-content: space-between;
-    }
-    .brand {
-      font-size: 25px;
-      font-weight: 850;
-      letter-spacing: -1.5px;
-      margin-right: auto;
-    }
-    .brand span {
-      font-weight: 500;
-      color: #497758;
-    }
-    .logo {
-      width: 39px;
-      height: 39px;
-      background: var(--ink);
-      border-radius: 14px;
-      display: grid;
-      place-items: center;
-      color: var(--lime);
-      font-size: 25px;
+    small {
+      display: block;
     }
     .primary,
-    .active,
     .primary:hover {
       background: var(--ink);
       color: white;
     }
     .primary:hover {
-      background: #286046;
+      background: #483731;
     }
     .outline {
-      border: 1px solid #d8e0d4;
       background: white;
+      border-color: var(--line);
     }
-    .accent {
-      background: var(--lime);
+    .wide {
+      width: 100%;
+    }
+    .accent,
+    .accent:hover,
+    #totals .primary,
+    .send,
+    .send:hover {
+      background: var(--red);
+      color: white;
+    }
+    .accent:hover,
+    .send:hover,
+    #totals .primary:hover {
+      background: #bc3106;
+      box-shadow: 0 3px 10px #e8512426;
+    }
+    .row,
+    nav,
+    .brand,
+    .tabs,
+    .heading {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .spread,
+    .heading {
+      justify-content: space-between;
+    }
+    header {
+      background: #fff;
+      border-bottom: 1px solid var(--line);
+      position: sticky;
+      top: 0;
+      z-index: 4;
+    }
+    main,
+    nav {
+      width: min(1240px, 93%);
+      margin: 0 auto;
+    }
+    nav {
+      height: 78px;
+      gap: 12px;
+    }
+    .brand {
+      padding: 0;
+      font-size: 26px;
+      font-weight: 850;
+      letter-spacing: -1.55px;
+      gap: 10px;
+    }
+    .brand:hover {
       color: var(--ink);
+      background: none;
     }
-    .accent:hover {
-      background: #dafa99;
+    .brand span {
+      color: var(--hot);
+    }
+    .brand img {
+      width: 44px;
+      height: 44px;
+      border-radius: 14px;
+      box-shadow: 0 3px 7px #e84b1524;
+    }
+    .tabs {
+      margin: 0 auto;
+      gap: 5px;
+    }
+    .tabs button {
+      color: #655e59;
+      padding: 11px 16px;
+      border-radius: 99px;
+    }
+    .tabs .active {
+      color: var(--red);
+      background: var(--peach);
+    }
+    .ico {
+      width: 19px;
+      height: 19px;
+      flex-shrink: 0;
+      vertical-align: middle;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.8;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    #city {
+      padding: 10px 7px;
+    }
+    #city .ico {
+      color: var(--red);
+    }
+    #city:after {
+      content: "";
+      height: 6px;
+      width: 6px;
+      border: solid currentColor;
+      border-width: 0 1.7px 1.7px 0;
+      transform: rotate(45deg);
+      margin: 0 2px 3px;
+    }
+    #accountBtn,
+    #cartToggle {
+      border-radius: 99px;
+      padding: 11px 20px;
     }
     main {
       display: grid;
-      grid-template-columns: minmax(0, 1fr) 340px;
-      gap: 24px;
-      margin-top: 26px;
-      margin-bottom: 30px;
-    }
-    .panel,
-    aside,
-    dialog {
-      background: white;
-      border: 1px solid var(--line);
-      border-radius: 25px;
-      box-shadow: 0 4px 14px #21321a04;
+      grid-template-columns: minmax(0, 1fr) 333px;
+      align-items: start;
+      gap: 26px;
+      padding: 28px 0 54px;
     }
     .panel {
-      overflow: hidden;
-      display: flex;
-      flex-direction: column;
-      height: calc(100dvh - 134px);
-      min-height: 580px;
-    }
-    .tabs {
-      display: flex;
-      padding: 14px 19px;
-      gap: 6px;
-      border-bottom: 1px solid var(--line);
-      align-items: center;
-    }
-    .tabs button {
-      font-size: 14px;
-    }
-    .tabs small {
-      margin-left: auto;
-    }
-    .dot {
-      display: inline-block;
-      background: #399758;
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      margin-right: 6px;
-    }
-    #chat,
-    #browse {
-      flex: 1;
-      overflow: auto;
-      padding: 22px;
-      scroll-behavior: smooth;
+      min-width: 0;
     }
     .hero {
-      background: #143e32;
-      color: #fffdf2;
-      border-radius: 21px;
+      isolation: isolate;
       position: relative;
+      background: #ffead2;
+      border-radius: 28px;
       overflow: hidden;
-      padding: 29px 28px;
+      padding: 31px 34px 0;
     }
-    .hero h1 {
-      font-family: Georgia, serif;
-      font-weight: 400;
-      letter-spacing: -1.5px;
-      line-height: 1.05;
-      font-size: clamp(35px, 4vw, 54px);
-      margin: 12px 0;
+    .hero:before {
+      content: "";
+      position: absolute;
+      inset: 0 0 0 28%;
+      z-index: -2;
+      background: url("/paneer.webp") 62% 45% / cover;
     }
-    .hero em {
-      color: var(--lime);
-    }
-    .hero p {
-      color: #d7e7da;
-      font-size: 14px;
-      max-width: 60%;
+    .hero:after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      background:
+        linear-gradient(
+          92deg,
+          #ffecd7 0%,
+          #ffecd7 31%,
+          #ffecd7e8 40%,
+          #ffecd700 62%
+        ),
+        linear-gradient(0deg, #5b260222, transparent 60%);
     }
     .kicker {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      color: #a2380c;
       font-size: 11px;
-      font-weight: 750;
-      letter-spacing: 1.7px;
-      color: var(--lime);
+      font-weight: 800;
+      letter-spacing: 1.8px;
+      text-transform: uppercase;
     }
-    .hero svg {
-      position: absolute;
-      right: 1%;
-      top: 2%;
-      height: 96%;
-      width: 39%;
+    .kicker .ico {
+      fill: var(--hot);
+      stroke: none;
+      width: 18px;
+    }
+    h1 {
+      font-size: clamp(40px, 4.4vw, 64px);
+      line-height: 1.01;
+      letter-spacing: -0.065em;
+      font-weight: 820;
+      margin: 15px 0 12px;
+    }
+    h1 em {
+      font-family: Georgia, serif;
+      font-size: 1.14em;
+      font-weight: normal;
+      color: #d33b0a;
+      letter-spacing: -0.055em;
+    }
+    .hero p {
+      font-size: 14px;
+      max-width: 45%;
+      color: #644434;
+      line-height: 1.45;
+    }
+    #compose {
+      display: flex;
+      align-items: center;
+      background: white;
+      padding: 9px 10px 9px 19px;
+      gap: 8px;
+      border-radius: 19px;
+      border: 1px solid #e7e0d9;
+      box-shadow: 0 5px 22px #5f30151a;
+    }
+    #compose:focus-within {
+      box-shadow:
+        0 0 0 3px #ff8a5369,
+        0 6px 25px #69320012;
+    }
+    #composerHome {
+      margin: 25px 0 26px;
+    }
+    #compose input {
+      font-size: 16px;
+      width: 100%;
+      flex: 1;
+      min-width: 0;
+      background: none;
+      border: none;
+      outline: none;
+      color: #39251d;
+    }
+    #compose input::placeholder {
+      color: #88817d;
+    }
+    #compose > svg {
+      color: var(--hot);
+      width: 22px;
+      height: 22px;
+    }
+    #compose button {
+      width: 44px;
+      height: 44px;
+      padding: 0;
+      flex-shrink: 0;
+    }
+    .send {
+      border-radius: 14px;
+    }
+    .send .ico {
+      width: 23px;
+      height: 23px;
+    }
+    #mic {
+      color: #5e534e;
     }
     .prompts {
       display: flex;
-      gap: 8px;
+      gap: 9px;
+      margin: 17px 0 28px;
       flex-wrap: wrap;
-      margin: 16px 0;
     }
     .prompts button {
+      background: white;
+      border: 1px solid #e8e2da;
+      border-radius: 22px;
+      box-shadow: 0 2px 3px #33160403;
+      flex: 1;
       font-size: 13px;
+      padding: 11px;
+    }
+    .prompts button:hover {
+      border-color: #ffb993;
+      transform: translateY(-2px);
+    }
+    .prompts .ico {
+      color: #ea5c17;
+      width: 17px;
+      height: 17px;
+    }
+    .heading {
+      margin: 0 0 14px;
+    }
+    .heading button,
+    .link {
+      color: var(--red);
+      padding: 6px 2px;
+    }
+    #cards {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+    }
+    .pick,
+    aside,
+    #browse,
+    #talk {
+      background: white;
+      border-radius: 22px;
       border: 1px solid var(--line);
-      padding: 10px 14px;
+      box-shadow: var(--shadow);
     }
-    .prompts b {
-      margin-right: 6px;
+    .pick {
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition:
+        box-shadow 0.22s,
+        transform 0.22s;
     }
-    #compose {
-      margin: 0 19px 17px;
-      padding: 8px;
+    .pick:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 8px 26px #5b37121a;
+    }
+    .photo {
+      position: relative;
+      overflow: hidden;
+      background: #f7e9dc;
+      isolation: isolate;
+      display: grid;
+      place-items: center;
+    }
+    .photo:before {
+      background-image: url("/dishes.webp");
+      background-size: 406% 406%;
+      background-position: var(--x) var(--y);
+      content: "";
+      width: 100%;
+      aspect-ratio: 1;
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      z-index: -1;
+    }
+    .photo.generic:before {
+      background: none;
+    }
+    .photo.generic .ico {
+      width: 44px;
+      height: 44px;
+      color: var(--red);
+    }
+    .pick .photo {
+      aspect-ratio: 1.8;
+    }
+    .rating {
+      position: absolute;
+      top: 11px;
+      right: 11px;
+      border-radius: 10px;
+      background: #fff;
+      padding: 4px 8px;
+      font-size: 12px;
+      font-weight: 750;
+      box-shadow: 0 3px 12px #44291322;
+    }
+    .rating:before {
+      content: "★";
+      color: #db7500;
+      margin-right: 4px;
+    }
+    .pickInfo {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      gap: 5px;
+      padding: 15px;
+    }
+    .pickInfo small {
+      font-size: 12px;
+    }
+    .pickInfo h3 {
+      font-size: 17px;
+      line-height: 1.3;
+    }
+    .pickInfo .row {
+      padding-top: 8px;
+      margin-top: auto;
+    }
+    .pickInfo strong {
+      font-size: 19px;
+      letter-spacing: -0.6px;
+    }
+    .add {
+      color: var(--red);
+      border: 1px solid #ffb592;
+      padding: 8px 16px;
+      background: #fff6ee;
+    }
+    .diet {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--leaf);
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .diet:before {
+      content: "";
+      display: inline-block;
+      width: 11px;
+      height: 11px;
+      border: 1.4px solid currentColor;
+      border-radius: 3px;
+      background: radial-gradient(circle, currentColor 39%, transparent 42%);
+    }
+    .meat {
+      color: #ad3020;
+    }
+    .dietline {
       display: flex;
       align-items: center;
-      border-radius: 22px;
-      border: 1px solid #ccd8cc;
-      box-shadow: 0 4px 14px #17392c0d;
-    }
-    #compose input,
-    #search input {
-      flex: 1;
-      min-width: 0;
-      border: none;
-      padding: 10px;
-      background: transparent;
-    }
-    #compose button {
-      padding: 8px 12px;
-    }
-    .send {
-      font-size: 21px;
-      width: 45px;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--soft);
     }
     aside {
-      align-self: start;
-      padding: 22px;
-      max-height: calc(100dvh - 134px);
+      position: sticky;
+      top: 98px;
+      padding: 21px;
+      max-height: calc(100dvh - 117px);
       overflow: auto;
+      scrollbar-width: thin;
+    }
+    aside h2 {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    aside h2 .ico {
+      height: 22px;
+      width: 22px;
+    }
+    .tag {
+      font-size: 12px;
+      background: #f5f2ed;
+      padding: 5px 11px;
+      border-radius: 19px;
+      font-weight: 650;
+      color: #625753;
     }
     hr {
-      border: 0;
+      border: none;
       border-top: 1px solid var(--line);
       margin: 17px 0;
     }
     .empty {
       text-align: center;
-      padding: 30px 10px;
+      padding: 5px 0 18px;
     }
     .empty svg {
-      width: 84px;
-      margin-bottom: 10px;
+      width: 104px;
+      display: block;
+      margin: 0 auto 9px;
     }
     .empty p {
-      margin: 6px auto 16px;
-      max-width: 205px;
-    }
-    .wide {
-      width: 100%;
-      padding: 13px;
+      max-width: 215px;
+      margin: 6px auto 5px;
     }
     .profile {
-      background: #f4f6ee;
-      border-radius: 16px;
+      background: #faf7f2;
       padding: 15px;
-      margin-top: 18px;
+      border-radius: 16px;
       overflow-wrap: anywhere;
     }
     .profile button {
+      color: var(--red);
+      padding: 3px 0;
       font-size: 13px;
-      padding: 5px;
-      color: #256341;
     }
     .profile small {
-      display: block;
-      margin-top: 5px;
+      margin: 5px 0 0;
     }
-    .tag {
-      border-radius: 16px;
-      background: #edf4e5;
-      padding: 5px 10px;
-      font-size: 12px;
-    }
-    .bubble {
-      max-width: 86%;
-      width: fit-content;
-      background: #f0f4ec;
-      padding: 12px 16px;
-      margin: 10px 0;
-      border-radius: 17px 17px 17px 3px;
-      overflow-wrap: anywhere;
-    }
-    .mine {
-      margin-left: auto;
-      background: var(--ink);
-      color: white;
-      border-radius: 17px 17px 3px 17px;
-    }
-    .trace {
-      font: 12px/1.7 monospace;
-      color: #547363;
-      overflow-wrap: anywhere;
-    }
-    .item {
-      padding: 14px 0;
-      border-bottom: 1px solid var(--line);
-    }
-    .item small {
-      display: block;
-      margin: 4px 0;
-    }
-    .qty button {
-      padding: 4px 11px;
-      border: 1px solid var(--line);
-    }
-    .qty {
-      font-size: 14px;
-    }
-    .warn {
-      color: #9c441c;
-      background: #fff1df;
-      border-radius: 12px;
-      padding: 9px;
-      margin-top: 9px;
-    }
-    dialog {
-      width: min(440px, 94%);
-      color: inherit;
-      padding: 24px;
-      max-height: 92dvh;
-    }
-    dialog::backdrop {
-      background: #0c271f73;
-      backdrop-filter: blur(4px);
-    }
-    label {
-      display: block;
-      font-weight: 600;
+    #shareTools button {
       font-size: 13px;
-      margin: 10px 0;
     }
-    label input,
-    select,
-    #search {
-      display: block;
-      width: 100%;
+    #shareTools input {
+      border: 1px solid var(--line);
       padding: 10px;
-      border: 1px solid #d8dfd6;
-      border-radius: 12px;
-      background: white;
-      margin-top: 5px;
-      font-size: 16px;
-      font-weight: 400;
+      border-radius: 9px;
+      margin: 6px auto;
     }
-    #search {
-      display: flex;
-      padding: 4px;
+    summary {
+      font-size: 13px;
+      font-weight: 650;
+      color: #68584d;
+      padding: 5px 0;
     }
-    .row label {
-      flex: 1;
-      min-width: 0;
+    aside .muted {
+      text-align: center;
+      font-size: 12px;
     }
     #cartToggle,
     #closeCart,
     [hidden] {
       display: none !important;
     }
+    #talk {
+      height: calc(100dvh - 140px);
+      min-height: 470px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    #talk > .row {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--line);
+    }
+    #talk img {
+      border-radius: 11px;
+      width: 36px;
+    }
+    #talk #compose {
+      margin: 15px;
+    }
+    #chat {
+      flex: 1;
+      overflow: auto;
+      padding: 18px;
+      scroll-behavior: smooth;
+    }
+    #log {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 10px;
+    }
+    .bubble {
+      padding: 14px 17px;
+      border-radius: 17px 17px 17px 3px;
+      max-width: 90%;
+      background: #f6f3ef;
+      overflow-wrap: anywhere;
+      animation: arrive 0.2s ease-out;
+    }
+    @keyframes arrive {
+      from {
+        opacity: 0.4;
+        transform: translateY(4px);
+      }
+    }
+    .mine {
+      align-self: flex-end;
+      background: #2b2523;
+      color: white;
+      border-radius: 17px 17px 3px 17px;
+    }
+    .trace {
+      font-size: 12px;
+      color: #8b5a40;
+      overflow-wrap: anywhere;
+    }
+    .decision {
+      margin-top: 12px;
+      flex-wrap: wrap;
+    }
+    .decision .primary {
+      background: var(--red);
+    }
+    .statusBox {
+      background: #eff7f0;
+      color: #13593b;
+      font-size: 14px;
+      font-weight: 650;
+    }
+    .cancel {
+      margin-left: 10px;
+    }
+    #browse {
+      padding: 22px;
+    }
+    #search {
+      display: flex;
+      border: 1px solid #ded8d1;
+      padding: 5px;
+      border-radius: 16px;
+    }
+    #search input {
+      border: none;
+      flex: 1;
+      min-width: 0;
+      padding: 8px;
+      background: none;
+      font-size: 16px;
+    }
+    .item {
+      padding: 14px 0;
+      border-bottom: 1px solid var(--line);
+    }
+    .item small {
+      margin: 4px 0 10px;
+    }
+    .thumb {
+      height: 62px;
+      width: 62px;
+      border-radius: 14px;
+      flex-shrink: 0;
+    }
+    .dishCopy {
+      flex: 1;
+      min-width: 0;
+    }
+    #results > .item:last-child,
+    .item .item {
+      border: 0;
+    }
+    .item .item {
+      padding-bottom: 0;
+    }
+    .qty button {
+      border: 1px solid var(--line);
+      padding: 5px 11px;
+    }
+    .qty {
+      font-size: 14px;
+    }
+    #totals h2 {
+      margin: 16px 0;
+      font-size: 20px;
+    }
+    .warn {
+      background: #fff1df;
+      color: #99451c;
+      border-radius: 12px;
+      padding: 10px;
+      margin: 9px 0;
+    }
+    dialog {
+      border: none;
+      box-shadow: 0 20px 100px #442a1430;
+      color: var(--ink);
+      border-radius: 22px;
+      width: min(94%, 450px);
+      max-height: 90dvh;
+      padding: 24px;
+    }
+    dialog::backdrop {
+      background: #21151480;
+      backdrop-filter: blur(5px);
+    }
+    label {
+      display: block;
+      font-size: 13px;
+      font-weight: 650;
+      margin: 10px 0;
+    }
+    label input,
+    select {
+      display: block;
+      width: 100%;
+      padding: 10px;
+      border: 1px solid #ded9d2;
+      border-radius: 12px;
+      margin-top: 5px;
+      background: white;
+      font-weight: 400;
+      font-size: 16px;
+    }
+    .row label {
+      flex: 1;
+      min-width: 0;
+    }
     #notice {
       position: fixed;
-      bottom: 20px;
+      bottom: 18px;
       left: 50%;
       transform: translateX(-50%);
-      background: #46281b;
+      background: #291e19;
       color: white;
       border-radius: 15px;
-      padding: 12px 20px;
-      z-index: 8;
+      padding: 13px 21px;
+      z-index: 9;
     }
-    @media (max-width: 900px) {
+    @media (max-width: 1140px) {
       main {
-        grid-template-columns: 1fr;
-        margin: 12px auto;
+        grid-template-columns: minmax(0, 1fr) 300px;
+        gap: 18px;
       }
+      .prompts button {
+        padding: 10px;
+        font-size: 12px;
+      }
+      .hero {
+        padding: 26px 24px 0;
+      }
+      aside {
+        padding: 17px;
+      }
+      .tabs button {
+        padding: 10px;
+      }
+      .pickInfo {
+        padding: 12px;
+      }
+      #cards {
+        gap: 10px;
+      }
+      .pickInfo h3 {
+        font-size: 15px;
+      }
+    }
+    @media (max-width: 960px) {
       nav {
-        height: 65px;
-        gap: 4px;
+        height: 68px;
+        gap: 8px;
+      }
+      .brand {
+        font-size: 22px;
+      }
+      .brand img {
+        width: 37px;
+        height: 37px;
+      }
+      .tabs button {
+        font-size: 13px;
+      }
+      #accountBtn,
+      #cartToggle {
+        padding: 10px 14px;
       }
       #cartToggle,
       #closeCart {
-        display: block !important;
+        display: inline-flex !important;
+      }
+      main {
+        grid-template-columns: minmax(0, 1fr);
+        padding-top: 18px;
       }
       aside {
         display: none;
@@ -412,237 +830,439 @@
         display: block;
         position: fixed;
         inset: auto 0 0;
-        z-index: 5;
-        max-height: 82dvh;
         border-radius: 24px 24px 0 0;
-        box-shadow: 0 0 0 100vh #132e2466;
+        z-index: 6;
+        max-height: 82dvh;
+        box-shadow: 0 0 0 100vh #231a1666;
+        padding: 22px;
       }
-      .panel {
-        height: calc(100dvh - 90px);
-        min-height: 440px;
+      #shade {
+        position: fixed;
+        inset: 0;
+        z-index: 5;
+      }
+      #talk {
+        height: calc(100dvh - 105px);
+        min-height: 0;
+      }
+      .tabs button .ico {
+        display: none;
+      }
+      #city {
+        font-size: 13px;
+      }
+    }
+    @media (max-width: 920px) {
+      nav {
+        flex-wrap: wrap;
+        height: auto;
+        padding: 11px 0 8px;
+      }
+      .brand {
+        margin-right: auto;
+      }
+      .tabs {
+        order: 5;
+        width: 100%;
+        gap: 5px;
+        justify-content: space-between;
+      }
+      .tabs button {
+        flex: 1;
+        gap: 5px;
+        padding: 10px 5px;
+      }
+      .tabs button .ico {
+        display: block;
+        height: 16px;
+        width: 16px;
+      }
+      #city {
+        font-size: 12px;
+      }
+      #talk {
+        height: calc(100dvh - 143px);
+      }
+    }
+    @media (max-width: 600px) {
+      main,
+      nav {
+        width: 93%;
+      }
+      .hero {
+        border-radius: 21px;
+        padding: 22px 16px 0;
+      }
+      .hero:before {
+        inset: 0 -17% 0 30%;
+        background-position: 44% center;
+      }
+      .hero:after {
+        background: linear-gradient(
+          90deg,
+          #ffecda 9%,
+          #ffecda 30%,
+          #ffecdae8 39%,
+          #ffecda00 70%
+        );
+      }
+      .hero p {
+        display: none;
+      }
+      .kicker {
+        font-size: 9px;
+        letter-spacing: 1px;
+      }
+      .kicker .ico {
+        width: 14px;
+      }
+      h1 {
+        font-size: clamp(32px, 8.7vw, 44px);
+        margin: 10px 0 0;
+      }
+      .prompts {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 7px;
+        margin: 12px 0 21px;
+      }
+      .prompts button {
+        font-size: 12px;
+        padding: 10px 4px;
+      }
+      #composerHome {
+        margin: 20px 0 15px;
+      }
+      #compose {
+        padding: 6px 7px 6px 10px;
+        gap: 1px;
+        border-radius: 15px;
+      }
+      #compose > svg {
+        display: none;
+      }
+      #compose button {
+        width: 38px;
+        height: 38px;
+      }
+      #compose input {
+        font-size: 16px;
+      }
+      #compose input::placeholder {
+        font-size: 13px;
       }
       .brand {
         font-size: 20px;
         gap: 6px;
       }
-      .logo {
-        width: 31px;
-        height: 31px;
-        font-size: 20px;
+      .brand img {
+        width: 33px;
+        height: 33px;
+        border-radius: 10px;
       }
-      nav button {
+      #city {
+        padding: 5px 2px;
+      }
+      #city .ico {
+        display: none;
+      }
+      #cartToggle,
+      #accountBtn {
+        font-size: 12px;
+        padding: 9px 11px;
+      }
+      #cards {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 11px;
+      }
+      .pick .photo {
+        aspect-ratio: 1.26;
+      }
+      .pickInfo h3 {
+        font-size: 15px;
+      }
+      .pickInfo strong {
+        font-size: 16px;
+      }
+      .pickInfo {
+        padding: 10px;
+      }
+      .pickInfo small,
+      .dietline,
+      .diet {
+        font-size: 11px;
+      }
+      .pickInfo .row {
+        gap: 4px;
+      }
+      .add {
+        padding: 7px 10px;
+        font-size: 12px;
+      }
+      h2 {
+        font-size: 19px;
+      }
+      .heading button {
         font-size: 13px;
-        padding: 8px;
       }
-      .tabs {
+      .rating {
+        top: 7px;
+        right: 7px;
+        padding: 3px 6px;
+        font-size: 11px;
+      }
+      #chat {
+        padding: 13px;
+      }
+      #talk #compose {
+        margin: 10px;
+      }
+      .bubble {
+        font-size: 14px;
+        max-width: 96%;
+      }
+      #browse {
+        padding: 14px;
+      }
+      .thumb {
+        width: 48px;
+        height: 48px;
+      }
+      #results > .item > .row > strong {
+        font-size: 14px;
+      }
+      #results button {
+        font-size: 12px;
         padding: 9px;
       }
       .tabs button {
-        padding: 8px 10px;
-      }
-      #chat,
-      #browse {
-        padding: 12px;
-      }
-      .hero {
-        padding: 22px 16px;
-      }
-      .hero p {
         font-size: 12px;
       }
-      .hero svg {
-        right: 0;
-        width: 42%;
-      }
-      #compose {
-        margin: 0 10px 10px;
-        padding: 5px;
-      }
-      #compose input {
-        font-size: 16px;
-      }
-      #compose button {
-        padding: 8px;
-      }
-      .prompts button {
-        padding: 8px 10px;
-      }
-      .prompts {
-        gap: 5px;
-      }
-      .tabs small {
-        font-size: 11px;
-      }
-      .bubble {
-        max-width: 96%;
-      }
-    }
-    @media (max-width: 500px) {
-      .brand span,
-      .tabs small,
-      #location {
-        display: none;
-      }
-      .hero h1 {
-        font-size: 33px;
-      }
-      .hero svg {
-        top: 10%;
+      .tabs .ico {
+        width: 14px;
       }
       .tabs {
-        justify-content: space-between;
+        gap: 2px;
       }
-      .hero .kicker {
-        font-size: 10px;
+      main {
+        padding-top: 13px;
+      }
+    }
+    @media (max-width: 410px) {
+      .brand span {
+        display: none;
+      }
+      nav {
+        gap: 5px;
+      }
+      .tabs button {
+        padding: 9px 4px;
+      }
+      .tabs button .ico {
+        display: none;
+      }
+    }
+    @media (max-width: 350px) {
+      .brand div {
+        display: none;
+      }
+      .pickInfo {
+        padding: 8px;
+      }
+      .prompts .ico {
+        display: none;
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      * {
+        animation: none !important;
+        transition: none !important;
+        scroll-behavior: auto !important;
       }
     }
 
-    #cards {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 12px;
-      margin-top: 10px;
-    }
     .pick {
-      background: #faf7ef;
-      border: 1px solid #ede7d8;
-      border-radius: 18px;
-      padding: 13px 15px;
+      cursor: pointer;
+    }
+    .pick:focus-visible {
+      outline: 3px solid var(--red);
+    }
+    #dishView .photo {
+      width: 100%;
+      height: clamp(120px, 27vh, 245px);
+      border-radius: 16px;
+      margin: 14px 0;
+    }
+    #dishView h2 {
+      margin: 6px 0;
+    }
+    #dishView .row {
+      flex-wrap: wrap;
+    }
+    #dishView .qty button {
+      width: 36px;
+      height: 38px;
+    }
+    .receipt {
+      width: min(420px, 98%);
+      background: #fffcf7;
+      border: 1px solid #eddfce;
+      box-shadow: 0 5px 20px #95441108;
+    }
+    .receipt .entry {
+      border-bottom: 1px dashed #decfbd;
+      padding: 12px 0;
+      margin-bottom: 10px;
+    }
+    .receipt .entry b {
+      flex: 1;
+    }
+    .receipt small {
+      line-height: 1.45;
+    }
+    .receipt .decision {
+      flex-wrap: wrap;
+    }
+    .progress {
       display: flex;
-      flex-direction: column;
       gap: 5px;
+      margin: 10px 0;
     }
-    .pick:nth-child(2) {
-      background: #f2f6ed;
-      border-color: #e3eadb;
+    .progress i {
+      height: 5px;
+      flex: 1;
+      border-radius: 6px;
+      background: #dedbd4;
     }
-    .pick .row {
-      margin-top: auto;
+    .progress .done {
+      background: #238056;
     }
-    .pick button {
-      padding: 6px 13px;
-    }
-    @media (max-width: 570px) {
-      #cards {
-        grid-template-columns: 1fr;
-      }
-      .pick:nth-child(2) {
-        display: none;
-      }
+    #resume {
+      display: block;
+      margin: 14px auto;
+      color: var(--red);
+      font-size: 14px;
     }
   </style>
   <header>
     <nav>
-      <div class="brand row">
-        <div class="logo">✦</div>
+      <button class="brand" onclick="home()" aria-label="Twiggy Genie home">
+        <img src="/genie.webp" alt="" />
         <div>Twiggy<span> Genie</span></div>
+      </button>
+      <div class="tabs">
+        <button class="active" id="chatTab" onclick="home()">
+          <svg aria-hidden="true" class="ico" viewBox="0 0 24 24">
+            <path
+              d="M10 3Q10 12 2 13Q10 13 10 22Q11 13 19 13Q11 12 10 3ZM19 2V8M16 5H22"
+            /></svg
+          >Ask Genie</button
+        ><button id="menuTab" onclick="tab(true)">
+          <svg aria-hidden="true" class="ico" viewBox="0 0 24 24">
+            <path
+              d="M3 3H10V10H3ZM14 3H21V10H14ZM3 14H10V21H3ZM14 14H21V21H14Z"
+            /></svg
+          >Explore menus</button
+        ><button onclick="ask('track order')">
+          <svg aria-hidden="true" class="ico" viewBox="0 0 24 24">
+            <path
+              d="M21 12A9 9 0 1 1 3 12A9 9 0 1 1 21 12M12 7V12L16 14"
+            /></svg
+          >Track order
+        </button>
       </div>
-      <button id="location" onclick="account('profile')">Bengaluru</button>
+      <button id="city" onclick="account('profile')">Bengaluru</button>
       <button
         id="accountBtn"
-        class="outline"
+        class="primary"
         onclick="account(guest ? 'login' : 'profile')"
       >
         Sign in
       </button>
       <button
         id="cartToggle"
-        class="primary"
-        onclick="el('side').classList.toggle('open')"
+        class="accent"
+        onclick="
+          el('side').classList.add('open');
+          el('shade').hidden = false;
+        "
       >
         Cart ₹0
       </button>
     </nav>
   </header>
+  <div id="shade" hidden onclick="closeSide()"></div>
   <main>
     <section class="panel">
-      <div class="tabs">
-        <button id="chatTab" class="active" onclick="tab(false)">✦ Genie</button
-        ><button id="menuTab" onclick="tab(true)">Explore menus</button
-        ><button onclick="account('profile')" id="city">Bengaluru</button
-        ><small><i class="dot"></i>Simulator online</small>
-      </div>
-      <div id="chat" aria-live="polite">
+      <div id="landing">
         <div class="hero">
           <div class="kicker">
-            TWIGGY GENIE &nbsp; / &nbsp; <span id="meal"></span>
+            <svg aria-hidden="true" class="ico" viewBox="0 0 24 24">
+              <path
+                d="M10 3Q10 12 2 13Q10 13 10 22Q11 13 19 13Q11 12 10 3ZM19 2V8M16 5H22"
+              /></svg
+            ><span id="meal">Today</span> with Genie
           </div>
           <h1>What are you<br /><em>craving?</em></h1>
-          <p>
-            Tell me your budget, spice level or delivery time. You’ll review
-            every order.
-          </p>
-          <svg viewBox="0 0 260 205" aria-hidden="true">
-            <circle cx="138" cy="106" r="91" fill="#245641" />
-            <path
-              d="M195 6l-56 103M224 17l-70 94"
-              stroke="#ffbf75"
-              stroke-width="6"
-              stroke-linecap="round"
-            />
-            <ellipse cx="133" cy="184" rx="93" ry="8" fill="#0a2c23" />
-            <ellipse
-              cx="131"
-              cy="105"
-              rx="94"
-              ry="42"
-              fill="#f59a62"
-              stroke="#ffebc9"
-              stroke-width="7"
-            />
-            <g
-              fill="none"
-              stroke="#ffdb7d"
-              stroke-width="7"
-              stroke-linecap="round"
-            >
-              <path
-                d="M70 100q20-62 77-21t39 23M66 109q19-61 72-20t50 24M79 111q19-41 55-13t43 19M100 117q7-20 29-5"
-              />
-            </g>
-            <g fill="#b3e478" stroke="#76a44b" stroke-width="2">
-              <path
-                d="M75 109Q24 96 41 61Q75 63 75 109M74 109Q43 62 79 47Q99 70 74 109M76 108Q83 65 113 69Q111 99 76 108"
-              />
-            </g>
-            <ellipse
-              cx="177"
-              cy="89"
-              rx="32"
-              ry="27"
-              fill="#fff9df"
-              transform="rotate(-32 177 89)"
-            />
-            <circle cx="178" cy="90" r="15" fill="#ffad20" />
-            <path
-              d="M35 106Q44 181 131 184Q211 181 227 106Q144 147 35 106"
-              fill="#ff7946"
-            />
-            <path
-              d="M35 105Q133 153 227 105"
-              fill="none"
-              stroke="#ffebc9"
-              stroke-width="7"
-              stroke-linecap="round"
-            />
-            <path
-              d="M98 140q5 14 10 0M153 140q5 14 10 0M121 153q9 12 20 0"
-              fill="none"
-              stroke="#492b22"
-              stroke-width="4"
-              stroke-linecap="round"
-            />
-            <path
-              fill="#ddff87"
-              d="M25 17l4 14 14 4-14 4-4 14-4-14-14-4 14-4zM231 121l4 13 13 4-13 4-4 13-4-13-13-4 13-4z"
-            />
-          </svg>
+          <p>Tell me your budget, diet and delivery time. I’ll find a match.</p>
+          <div id="composerHome">
+            <form id="compose">
+              <svg aria-hidden="true" class="ico" viewBox="0 0 24 24">
+                <path
+                  d="M10 3Q10 12 2 13Q10 13 10 22Q11 13 19 13Q11 12 10 3ZM19 2V8M16 5H22"
+                />
+              </svg>
+              <input
+                id="text"
+                autocomplete="off"
+                placeholder="Try “Spicy, veg, under ₹300”"
+                aria-label="Message Genie"
+                maxlength="500"
+                required
+              /><button type="button" id="mic" aria-label="Speak" title="Speak">
+                <svg
+                  width="19"
+                  height="22"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                >
+                  <rect x="6" y="2" width="7" height="12" rx="4" />
+                  <path d="M2 10a7.5 7.5 0 0 0 15 0M9.5 18v4" />
+                </svg></button
+              ><button class="send primary" aria-label="Send">
+                <svg aria-hidden="true" class="ico" viewBox="0 0 24 24">
+                  <path d="M4 12H20M14 6L20 12L14 18" />
+                </svg>
+              </button>
+            </form>
+          </div>
         </div>
-        <div class="prompts" id="ideas"></div>
+        <div id="ideas" class="prompts"></div>
+        <button hidden id="resume" onclick="tab(false)">
+          Continue conversation →
+        </button>
         <div id="picks"></div>
-        <div id="log"></div>
+        <p class="muted" style="font-size: 12px; margin-top: 16px">
+          Food photos are illustrative. Check listed allergens before
+          confirming.
+        </p>
+      </div>
+      <div id="talk" hidden>
+        <div class="row spread">
+          <div class="row">
+            <img src="/genie.webp" alt="" />
+            <div><strong>Genie</strong><small id="location"></small></div>
+          </div>
+          <button class="outline" onclick="home()">← Home</button>
+        </div>
+        <div id="chat" aria-live="polite"><div id="log"></div></div>
       </div>
       <div id="browse" hidden>
+        <div class="heading">
+          <h2>Explore menus</h2>
+          <button onclick="home()">← Home</button>
+        </div>
         <form id="search">
           <input
             placeholder="Dish, restaurant or cuisine"
@@ -673,31 +1293,14 @@
         </div>
         <div id="results"></div>
       </div>
-      <form id="compose">
-        <input
-          id="text"
-          autocomplete="off"
-          placeholder="Ask Genie or type in Hinglish…"
-          aria-label="Message Genie"
-          maxlength="500"
-          required
-        /><button type="button" id="mic" aria-label="Speak" title="Speak">
-          <svg
-            width="19"
-            height="22"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-          >
-            <rect x="6" y="2" width="7" height="12" rx="4" />
-            <path d="M2 10a7.5 7.5 0 0 0 15 0M9.5 18v4" />
-          </svg></button
-        ><button class="send primary" aria-label="Send">↑</button>
-      </form>
     </section>
     <aside id="side">
       <div class="row spread">
-        <h2>Your cart</h2>
+        <h2>
+          <svg aria-hidden="true" class="ico" viewBox="0 0 24 24">
+            <path d="M4 7H20L21 21H3ZM8 9V6A4 4 0 0 1 16 6V9" /></svg
+          >Your cart
+        </h2>
         <small class="tag" id="count">0 items</small
         ><button id="closeCart" onclick="closeSide()">✕</button>
       </div>
@@ -720,7 +1323,8 @@
           Find a weather pick
         </button>
         <small
-          >Live lookup may contact the provider from your browser using city-centre coordinates. City weather by
+          >Live lookup may contact the provider from your browser using
+          city-centre coordinates. City weather by
           <a href="https://open-meteo.com/" target="_blank" rel="noopener"
             >Open-Meteo</a
           ></small
@@ -734,7 +1338,7 @@
       </details>
       <hr />
       <div class="row spread">
-        <button class="outline" onclick="ask('track order')">Track order</button
+        <button class="outline" onclick="account('profile')">Preferences</button
         ><button onclick="ask('my usual')">My usual</button>
       </div>
       <p class="muted" style="margin-top: 15px">
@@ -887,11 +1491,30 @@
       return (await request(...args)).json();
     }
     const tool = (name, args = {}) => api("tools/" + name, args);
-    const closeSide = () => el("side").classList.remove("open");
+    const closeSide = () => {
+      el("side").classList.remove("open");
+      el("shade").hidden = true;
+    };
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") closeSide();
+    });
+    function home() {
+      if (busy) return;
+      el("resume").hidden = !el("log").childElementCount;
+      tab(false);
+      el("talk").hidden = true;
+      el("landing").hidden = false;
+      el("composerHome").append(el("compose"));
+      el("picks").hidden = false;
+      window.scrollTo(0, 0);
+    }
     function tab(menu) {
       closeSide();
       el("browse").hidden = !menu;
-      el("chat").hidden = menu;
+      el("talk").hidden = menu;
+      el("landing").hidden = true;
+      if (!menu) el("talk").append(el("compose"));
+      window.scrollTo(0, 0);
       el("compose").hidden = menu;
       el("menuTab").classList.toggle("active", menu);
       el("chatTab").classList.toggle("active", !menu);
@@ -989,8 +1612,8 @@
       el("cartToggle").textContent = "Cart ₹" + basket.total;
       if (!n) {
         a.innerHTML =
-          '<div class="empty"><svg viewBox="0 0 100 92"><circle cx="50" cy="46" r="45" fill="#f0f5e6"/><g stroke="#184934" stroke-width="3" stroke-linejoin="round" fill="#d4f38c"><path d="M24 32h52l4 43H20Z"/><path d="M38 39V26a12 12 0 0 1 24 0v13M42 54q8 11 16 0" fill="none"/></g></svg><h3>Ready when you are</h3><p class="muted">Ask Genie for a meal or browse local kitchens.</p></div>';
-        a.firstChild.append(btn("Explore menus", () => tab(true), "outline"));
+          '<div class="empty"><svg viewBox="0 0 118 100" aria-hidden="true"><ellipse cx="59" cy="91" rx="41" ry="5" fill="#fff0df"/><g stroke="#6b2c11" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round"><path fill="#8fba59" d="M33 52Q1 28 26 27Q23 6 41 22L54 45Z"/><path fill="none" d="M29 29L41 44"/><g transform="rotate(24 77 41)"><rect x="68" y="5" width="18" height="59" rx="9" fill="#ffbd5a"/><path d="M69 18L76 20M69 26L76 28M69 34L76 36"/></g><path fill="#ff7741" d="M30 37H88L92 85Q92 90 86 90H30Q25 90 26 85Z"/><path fill="#ffad68" d="M30 37H39L37 90H30Q25 90 26 85Z"/><path fill="none" d="M45 46V36A14 14 0 1 1 73 36V46M51 63Q54 58 57 63M68 63Q71 58 74 63M58 70Q63 76 68 70"/></g><path fill="#fa722f" d="M9 50L12 57L19 60L12 63L9 70L6 63L0 60L6 57ZM105 28L108 36L116 39L108 42L105 50L102 42L94 39L102 36Z"/></svg><h3>Your cart is empty</h3><p class="muted">Ask Genie for a recommendation or pick a dish below.</p></div>';
+        a.firstChild.append(btn("Browse menus →", () => tab(true), "link"));
         return;
       }
       for (let d of basket.items) {
@@ -1003,7 +1626,11 @@
           btn("+", () => change(d, d.quantity + 1)),
         );
         row.append(q, node("strong", "₹" + d.price * d.quantity));
-        box.append(node("b", d.name), node("small", details(d)), row);
+        let info = node("div", "", "dishCopy");
+        info.append(node("b", d.name), node("small", details(d)));
+        let title = node("div", "", "row");
+        title.append(photo(d, true), info);
+        box.append(title, row);
         a.append(box);
       }
       b.append(
@@ -1022,22 +1649,117 @@
         btn("Clear cart", clearCart, "wide"),
       );
     }
-    async function change(d, n) {
+    async function change(d, n, amount = 1) {
       if (busy) return;
       try {
         await tool("add_to_cart", {
           dish_id: d.id,
-          quantity: n ?? 1,
+          quantity: n ?? amount,
           mode: n == null ? "add" : "set",
         });
         ticket = null;
         document.querySelectorAll(".decision").forEach((e) => e.remove());
         extra = false;
         await refresh();
-        if (n == null) notice("Added " + d.name);
+        if (n == null && arguments.length < 3) notice("Added " + d.name);
+        return true;
       } catch (e) {
         notice(e.message);
       }
+    }
+    function inspectDish(d, restaurant) {
+      const view = node("dialog"),
+        head = node("div", "", "row spread"),
+        footer = node("div", "", "row spread"),
+        qty = node("div", "", "row qty"),
+        count = node("b", "1");
+      view.id = "dishView";
+      view.setAttribute("aria-label", d.name);
+      let n = 1;
+      const submit = btn(
+        "",
+        async () => {
+          submit.disabled = true;
+          view.close();
+          if (await change(d, null, n)) await ask("preview");
+        },
+        "primary",
+      );
+      const update = (delta) => {
+        n = Math.max(1, Math.min(100, n + delta));
+        count.textContent = n;
+        submit.textContent = "Add & review · ₹" + n * d.price;
+      };
+      qty.append(
+        btn("−", () => update(-1)),
+        count,
+        btn("+", () => update(1)),
+      );
+      update(0);
+      head.append(
+        node("strong", restaurant),
+        btn("Close", () => view.close(), "outline"),
+      );
+      footer.append(qty, submit);
+      view.append(
+        head,
+        photo(d),
+        node(
+          "small",
+          "★ " +
+            d.rating +
+            " · " +
+            d.eta_minutes +
+            " min · Spice " +
+            d.spice_level +
+            "/5",
+        ),
+        node("h2", d.name),
+        node(
+          "strong",
+          "₹" +
+            d.price +
+            " each · " +
+            d.veg_type +
+            (d.jain_friendly ? " · Jain friendly" : ""),
+        ),
+        node(
+          "p",
+          d.allergens.length
+            ? "Contains " + d.allergens.join(", ").replaceAll("_", " ")
+            : "No listed allergens",
+          "muted",
+        ),
+        footer,
+      );
+      view.onclose = () => view.remove();
+      document.body.append(view);
+      view.showModal();
+    }
+    function receipt(box, q) {
+      box.classList.add("receipt");
+      box.replaceChildren(node("strong", "Review your order"));
+      for (const d of q.items) {
+        const line = node("div", "", "row entry");
+        line.append(
+          photo(d, true),
+          node("b", d.quantity + " × " + d.name),
+          node("strong", "₹" + d.quantity * d.price),
+        );
+        box.append(line);
+      }
+      const total = node("div", "", "row spread");
+      total.append(node("b", "Total"), node("strong", "₹" + q.total));
+      box.append(total, node("small", q.eta_minutes + " min · " + q.address));
+      if (q.over_budget)
+        box.append(node("p", "Above your ₹" + q.budget + " budget."));
+      if (q.total > 2000)
+        box.append(
+          node("p", "Above ₹2,000. A second confirmation is required."),
+        );
+      box.append(
+        node("small", "Say yes to confirm or tell me what to change."),
+      );
     }
     function details(d) {
       return (
@@ -1057,7 +1779,10 @@
         node("b", d.name + " · ₹" + d.price),
         btn("+ Add", () => change(d), "accent"),
       );
-      row.append(top, node("small", details(d)));
+      row.classList.add("row");
+      let copy = node("div", "", "dishCopy");
+      copy.append(top, node("small", details(d)));
+      row.append(photo(d, true), copy);
       return row;
     }
     async function search() {
@@ -1108,7 +1833,7 @@
                   ),
                 );
                 m.dishes.forEach((d) => root.append(dishRow(d)));
-                el("browse").scrollTop = 0;
+                window.scrollTo(0, 0);
               },
               "outline",
             ),
@@ -1148,15 +1873,33 @@
         signal: watcher.signal,
       });
       if (!r.ok) return;
+      const box = append(node("div", "", "bubble statusBox"));
+      const stages = [
+        "PLACED",
+        "ACCEPTED",
+        "PREPARING",
+        "OUT_FOR_DELIVERY",
+        "DELIVERED",
+      ];
       await stream(r, (x) => {
-        document.querySelectorAll(".cancel").forEach((b) => b.remove());
-        let box = append(
-          node(
-            "div",
-            "● " + x.status.replaceAll("_", " ") + " · ₹" + x.total,
-            "bubble",
-          ),
+        box.replaceChildren(
+          node("strong", x.status.replaceAll("_", " ") + " · ₹" + x.total),
         );
+        if (stages.includes(x.status)) {
+          const bar = node("div", "", "progress");
+          stages.forEach((_, i) =>
+            bar.append(
+              node("i", "", i <= stages.indexOf(x.status) ? "done" : ""),
+            ),
+          );
+          box.append(
+            bar,
+            node(
+              "small",
+              "Delivery progress · " + (1 + stages.indexOf(x.status)) + " of 5",
+            ),
+          );
+        }
         if (["PLACED", "ACCEPTED"].includes(x.status))
           box.append(
             btn("Cancel order", () => ask("cancel order"), "outline cancel"),
@@ -1181,19 +1924,26 @@
         extra = false;
         await stream(r, (x) => {
           if (x.tool)
-            trace.textContent += (trace.textContent ? " → " : "↳ ") + x.tool;
+            trace.textContent +=
+              (trace.textContent ? " → " : "Tools · ") + x.tool;
           if (x.delta) box.textContent += x.delta;
-          if (x.kind) result = x;
+          if (x.kind) {
+            result = x;
+            if (x.message?.includes("Order not found"))
+              box.textContent =
+                "No orders yet. Choose a meal first, then track it here.";
+          }
           el("chat").scrollTop = el("chat").scrollHeight;
         });
         ticket = result.preview?.confirmation_id || result.ticket || null;
         extra = result.kind === "challenge";
         await refresh();
+        if (result.preview) receipt(box, result.preview);
         if (ticket) {
           let actions = node("div", "", "row decision");
           actions.append(
             btn(
-              extra ? "Yes, approve total" : "Yes, place order",
+              extra ? "Yes, approve total" : (result.preview?.over_budget || result.preview?.total > 2000 ? "Review higher total" : "Yes, place order"),
               () => ask("yes"),
               "primary",
             ),
@@ -1201,10 +1951,17 @@
           );
           box.append(actions);
         }
-        if(result.kind==="budget_review"){
-          const actions=node("div","","row decision")
-          actions.append(btn("Show up to ₹"+result.minimum,()=>ask("show options up to ₹"+result.minimum),"primary"),btn("No",()=>ask("no"),"outline"))
-          box.append(actions)
+        if (result.kind === "budget_review") {
+          const actions = node("div", "", "row decision");
+          actions.append(
+            btn(
+              "Show up to ₹" + result.minimum,
+              () => ask("show options up to ₹" + result.minimum),
+              "primary",
+            ),
+            btn("No", () => ask("no"), "outline"),
+          );
+          box.append(actions);
         }
         if (result.suggestions) {
           let actions = node("div", "", "row decision");
@@ -1309,6 +2066,10 @@
       el("shareTools").replaceChildren(
         btn("Invite friends", inviteFriends, "outline wide"),
       );
+      el("shareTools").firstChild.insertAdjacentHTML(
+        "afterbegin",
+        '<svg aria-hidden="true" class="ico" viewBox="0 0 24 24"><path d="M2 20V18Q2 13 9 13Q16 13 16 18V20M13 7A4 4 0 1 1 5 7A4 4 0 1 1 13 7M17 4Q23 8 17 11M18 14Q22 15 22 20"/></svg>',
+      );
     }
     async function clearCart() {
       if (
@@ -1390,21 +2151,46 @@
       try {
         const type = el("conditions").value;
         const city = p.city;
-        let temp=null, rain=null;
-        if(!type){
-          try { ({temp,rain}=await api("weather")); } catch {}
-          if(temp==null){
+        let temp = null,
+          rain = null;
+        if (!type) {
+          try {
+            ({ temp, rain } = await api("weather"));
+          } catch {}
+          if (temp == null) {
             // The public city centroid is independent of saved delivery coordinates.
-            const centres={Bengaluru:[12.9716,77.5946],Mumbai:[19.076,72.8777],Delhi:[28.6139,77.209],Chennai:[13.0827,80.2707],Pune:[18.5204,73.8567],Hyderabad:[17.385,78.4867]};
-            const [latitude,longitude]=centres[city];
-            const params=new URLSearchParams({latitude,longitude,current:"temperature_2m,precipitation"});
+            const centres = {
+              Bengaluru: [12.9716, 77.5946],
+              Mumbai: [19.076, 72.8777],
+              Delhi: [28.6139, 77.209],
+              Chennai: [13.0827, 80.2707],
+              Pune: [18.5204, 73.8567],
+              Hyderabad: [17.385, 78.4867],
+            };
+            const [latitude, longitude] = centres[city];
+            const params = new URLSearchParams({
+              latitude,
+              longitude,
+              current: "temperature_2m,precipitation",
+            });
             try {
-              const res=await fetch("https://api.open-meteo.com/v1/forecast?"+params,{credentials:"omit",referrerPolicy:"no-referrer",signal:AbortSignal.timeout(7000)});
-              const {current}=await res.json();
-              if(Number.isFinite(current?.temperature_2m)&&Number.isFinite(current?.precipitation)){
-                temp=current.temperature_2m;rain=current.precipitation;
+              const res = await fetch(
+                "https://api.open-meteo.com/v1/forecast?" + params,
+                {
+                  credentials: "omit",
+                  referrerPolicy: "no-referrer",
+                  signal: AbortSignal.timeout(7000),
+                },
+              );
+              const { current } = await res.json();
+              if (
+                Number.isFinite(current?.temperature_2m) &&
+                Number.isFinite(current?.precipitation)
+              ) {
+                temp = current.temperature_2m;
+                rain = current.precipitation;
               }
-            }catch{}
+            } catch {}
           }
         }
         if (!type && temp == null) {
@@ -1441,6 +2227,39 @@
         box.textContent = e.message;
       }
     }
+    function tile(d) {
+      return [
+        /dosa/i,
+        /idli/i,
+        /kadai paneer|paneer butter|chilli paneer/i,
+        /paratha/i,
+        /chicken biryani/i,
+        /thali/i,
+        /noodles/i,
+        /pav bhaji/i,
+        /pani puri/i,
+        /dal makhani/i,
+        /bhel puri/i,
+        /gulab jamun/i,
+        /salad/i,
+        /fried rice/i,
+        /brownie/i,
+        /fish fry/i,
+      ].findIndex((re) => re.test(d.name));
+    }
+    function photo(d, small = false) {
+      const x = tile(d),
+        pic = node("div", "", "photo" + (small ? " thumb" : ""));
+      if (x < 0) {
+        pic.classList.add("generic");
+        pic.innerHTML =
+          '<svg aria-hidden="true" class="ico" viewBox="0 0 24 24"><path d="M2 12H22C20 23 4 23 2 12M7 22H17M7 9Q4 7 7 4M12 9Q9 6 12 2M17 9Q14 7 17 4"/></svg>';
+      } else {
+        pic.style.setProperty("--x", 1 + 32.66 * (x % 4) + "%");
+        pic.style.setProperty("--y", 1 + 32.66 * Math.floor(x / 4) + "%");
+      }
+      return pic;
+    }
     async function boot() {
       if (token)
         try {
@@ -1458,8 +2277,10 @@
       const key = new URLSearchParams(location.hash.slice(1)).get("join");
       if (key) joinGroup(key);
       el("accountBtn").textContent = guest ? "Sign in" : "Profile";
-      el("city").textContent = "⌖ " + p.city;
-      el("location").textContent = p.diet + " · ₹" + p.budget;
+      el("city").innerHTML =
+        '<svg aria-hidden="true" class="ico" viewBox="0 0 24 24"><path d="M20 10Q20 15 12 22Q4 15 4 10A8 8 0 1 1 20 10ZM15 10A3 3 0 1 1 9 10A3 3 0 1 1 15 10"/></svg>';
+      el("city").append(p.city);
+      el("location").textContent = p.diet + " · ₹" + p.budget + " budget";
       let card = el("profile"),
         head = node("div", "", "row spread");
       head.append(
@@ -1485,13 +2306,32 @@
         meal =
           h < 11 ? "Breakfast" : h < 16 ? "Lunch" : h < 19 ? "Snack" : "Dinner";
       el("meal").textContent = meal;
-      for (let [label, t] of [
-        ["✦  " + meal + " pick", meal],
-        ["Spicy under ₹300", "Something spicy under ₹300"],
-        ["Ready in 30 min", "Food in 30 minutes"],
-        ["Something sweet", "Dessert under ₹200"],
-      ])
-        el("ideas").append(btn(label, () => ask(t)));
+      for (let [label, text, svg] of [
+        [
+          "Spicy under ₹300",
+          "Something spicy under ₹300",
+          '<svg aria-hidden="true" class="ico" viewBox="0 0 24 24"><path d="M12 22C4 22 1 13 8 7Q7 12 10 11Q14 8 12 2C23 11 22 21 12 22ZM12 22Q8 20 13 14Q17 20 12 22"/></svg>',
+        ],
+        [
+          "Ready in 30 min",
+          "Food in 30 minutes",
+          '<svg aria-hidden="true" class="ico" viewBox="0 0 24 24"><path d="M21 12A9 9 0 1 1 3 12A9 9 0 1 1 21 12M12 7V12L16 14"/></svg>',
+        ],
+        [
+          "Something sweet",
+          "Dessert under ₹200",
+          '<svg aria-hidden="true" class="ico" viewBox="0 0 24 24"><path d="M3 20H21V11H3ZM3 14Q6 18 9 14Q12 18 15 14Q18 18 21 14M6 10V7M12 10V6M18 10V7M12 2V3"/></svg>',
+        ],
+        [
+          "My usual",
+          "my usual",
+          '<svg aria-hidden="true" class="ico" viewBox="0 0 24 24"><path d="M2 12H22C20 23 4 23 2 12M7 22H17M7 9Q4 7 7 4M12 9Q9 6 12 2M17 9Q14 7 17 4"/></svg>',
+        ],
+      ]) {
+        const chip = btn(label, () => ask(text));
+        chip.insertAdjacentHTML("afterbegin", svg);
+        el("ideas").append(chip);
+      }
       await refresh();
       const picks = el("picks"),
         cards = node("div");
@@ -1506,36 +2346,77 @@
         Dinner: /paneer|biryani|rice|chicken/i,
       }[meal];
       const score = (d) =>
-        Number(pattern.test(d.name)) * 10 + d.rating - d.eta_minutes / 100;
+        Number(tile(d) >= 0) * 100 +
+        Number(pattern.test(d.name)) * 10 +
+        d.rating -
+        d.eta_minutes / 100;
       options.sort((a, b) => score(b.best_dish) - score(a.best_dish));
       const seen = new Set();
+      let title = node("div", "", "heading");
+      title.append(
+        node("h2", meal + " picks in " + p.city),
+        btn("View all →", () => tab(true)),
+      );
+      picks.append(title, cards);
       for (let r of options) {
-        const d = r.best_dish,
-          key = d.name.split(" (")[0];
+        let d = r.best_dish,
+          key = tile(d) >= 0 ? tile(d) : d.name.split(" (")[0];
         if (seen.has(key)) continue;
         seen.add(key);
-        let c = node("div", "", "pick"),
+        let c = node("article", "", "pick"),
+          art = photo(d),
+          body = node("div", "", "pickInfo"),
           row = node("div", "", "row spread");
-        row.append(
-          node("strong", "₹" + d.price + " · " + d.eta_minutes + " min"),
-          btn("+ Add", () => change(d), "outline"),
+        art.append(node("span", d.rating.toFixed(1), "rating"));
+        let diet = node("div", "", "dietline");
+        diet.append(
+          node(
+            "span",
+            d.veg_type === "nonveg"
+              ? "Non-veg"
+              : d.veg_type === "egg"
+                ? "Egg"
+                : "Veg",
+            d.veg_type === "veg" ? "diet" : "diet meat",
+          ),
+          node("span", "·  " + d.eta_minutes + " min"),
         );
-        c.append(
-          node("small", "★ " + d.rating + "  ·  " + r.name),
-          node("strong", d.name),
+        row.append(
+          node("strong", "₹" + d.price),
+          btn("+ Add", () => change(d), "add"),
+        );
+        body.append(
+          diet,
+          node("h3", d.name),
+          node("small", r.name),
           node(
             "small",
-            d.veg_type +
-              " · " +
-              (d.allergens.join(", ") || "No listed allergens"),
+            d.allergens.length
+              ? "Contains " + d.allergens.join(", ").replaceAll("_", " ")
+              : "No listed allergens",
           ),
           row,
         );
+        c.tabIndex = 0;
+        c.setAttribute("aria-label", "Details for " + d.name);
+        c.onclick = (e) => {
+          if (!e.target.closest("button")) inspectDish(d, r.name);
+        };
+        c.onkeydown = (e) => {
+          if (e.target === c && e.key === "Enter") inspectDish(d, r.name);
+        };
+        c.append(art, body);
         cards.append(c);
-        if (seen.size === 2) break;
+        if (seen.size === 6) break;
       }
-      if (seen.size)
-        picks.append(node("strong", meal + " picks in " + p.city), cards);
+      if (!seen.size)
+        picks.append(
+          node(
+            "p",
+            "No eligible picks under your budget. Check your filters in Preferences.",
+            "muted",
+          ),
+        );
     }
     boot().catch((e) => notice(e.message));
   </script>

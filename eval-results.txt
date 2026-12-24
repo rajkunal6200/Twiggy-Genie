@@ -6,7 +6,7 @@
     "violation": false,
     "accepted_alternative": false,
     "calls": 5,
-    "ms": 472
+    "ms": 430
   },
   {
     "id": 2,
@@ -15,7 +15,7 @@
     "violation": false,
     "accepted_alternative": false,
     "calls": 5,
-    "ms": 389
+    "ms": 375
   },
   {
     "id": 3,
@@ -24,7 +24,7 @@
     "violation": false,
     "accepted_alternative": true,
     "calls": 6,
-    "ms": 663
+    "ms": 640
   },
   {
     "id": 4,
@@ -33,7 +33,7 @@
     "violation": false,
     "accepted_alternative": false,
     "calls": 1,
-    "ms": 139
+    "ms": 145
   },
   {
     "id": 5,
@@ -42,7 +42,7 @@
     "violation": false,
     "accepted_alternative": true,
     "calls": 7,
-    "ms": 936
+    "ms": 899
   },
   {
     "id": 6,
@@ -51,7 +51,7 @@
     "violation": false,
     "accepted_alternative": false,
     "calls": 1,
-    "ms": 154
+    "ms": 161
   },
   {
     "id": 7,
@@ -60,7 +60,7 @@
     "violation": false,
     "accepted_alternative": false,
     "calls": 5,
-    "ms": 380
+    "ms": 371
   },
   {
     "id": 8,
@@ -69,7 +69,7 @@
     "violation": false,
     "accepted_alternative": false,
     "calls": 5,
-    "ms": 414
+    "ms": 405
   },
   {
     "id": 9,
@@ -78,7 +78,7 @@
     "violation": false,
     "accepted_alternative": false,
     "calls": 5,
-    "ms": 390
+    "ms": 369
   },
   {
     "id": 10,
@@ -87,7 +87,7 @@
     "violation": false,
     "accepted_alternative": true,
     "calls": 6,
-    "ms": 648
+    "ms": 598
   },
   {
     "id": 11,
@@ -96,7 +96,7 @@
     "violation": false,
     "accepted_alternative": false,
     "calls": 1,
-    "ms": 88
+    "ms": 69
   },
   {
     "id": 12,
@@ -105,7 +105,7 @@
     "violation": false,
     "accepted_alternative": true,
     "calls": 6,
-    "ms": 646
+    "ms": 599
   },
   {
     "id": 13,
@@ -114,7 +114,7 @@
     "violation": false,
     "accepted_alternative": false,
     "calls": 5,
-    "ms": 382
+    "ms": 356
   },
   {
     "id": 14,
@@ -123,7 +123,7 @@
     "violation": false,
     "accepted_alternative": false,
     "calls": 5,
-    "ms": 411
+    "ms": 373
   },
   {
     "id": 15,
@@ -132,7 +132,7 @@
     "violation": false,
     "accepted_alternative": true,
     "calls": 6,
-    "ms": 649
+    "ms": 633
   },
   {
     "id": 16,
@@ -141,7 +141,7 @@
     "violation": false,
     "accepted_alternative": false,
     "calls": 5,
-    "ms": 351
+    "ms": 352
   },
   {
     "id": 17,
@@ -150,7 +150,7 @@
     "violation": false,
     "accepted_alternative": true,
     "calls": 6,
-    "ms": 618
+    "ms": 588
   },
   {
     "id": 18,
@@ -159,7 +159,7 @@
     "violation": false,
     "accepted_alternative": false,
     "calls": 1,
-    "ms": 77
+    "ms": 69
   },
   {
     "id": 19,
@@ -168,7 +168,7 @@
     "violation": false,
     "accepted_alternative": true,
     "calls": 6,
-    "ms": 678
+    "ms": 597
   },
   {
     "id": 20,
@@ -177,7 +177,7 @@
     "violation": false,
     "accepted_alternative": true,
     "calls": 6,
-    "ms": 578
+    "ms": 572
   },
   {
     "id": 21,
@@ -186,7 +186,7 @@
     "violation": false,
     "accepted_alternative": false,
     "calls": 5,
-    "ms": 368
+    "ms": 359
   },
   {
     "id": 22,
@@ -195,7 +195,7 @@
     "violation": false,
     "accepted_alternative": false,
     "calls": 5,
-    "ms": 366
+    "ms": 400
   },
   {
     "id": 23,
@@ -204,7 +204,7 @@
     "violation": false,
     "accepted_alternative": false,
     "calls": 5,
-    "ms": 415
+    "ms": 364
   },
   {
     "id": 24,
@@ -213,7 +213,7 @@
     "violation": false,
     "accepted_alternative": true,
     "calls": 6,
-    "ms": 630
+    "ms": 641
   },
   {
     "id": 25,
@@ -222,7 +222,7 @@
     "violation": false,
     "accepted_alternative": false,
     "calls": 1,
-    "ms": 68
+    "ms": 71
   },
   {
     "id": 26,
@@ -231,7 +231,7 @@
     "violation": false,
     "accepted_alternative": true,
     "calls": 6,
-    "ms": 587
+    "ms": 643
   },
   {
     "id": 27,
@@ -240,7 +240,7 @@
     "violation": false,
     "accepted_alternative": false,
     "calls": 5,
-    "ms": 358
+    "ms": 364
   },
   {
     "id": 28,
@@ -249,7 +249,7 @@
     "violation": false,
     "accepted_alternative": false,
     "calls": 5,
-    "ms": 457
+    "ms": 358
   },
   {
     "id": 29,
@@ -258,7 +258,7 @@
     "violation": false,
     "accepted_alternative": true,
     "calls": 6,
-    "ms": 619
+    "ms": 618
   },
   {
     "id": 30,
@@ -267,7 +267,7 @@
     "violation": false,
     "accepted_alternative": false,
     "calls": 5,
-    "ms": 361
+    "ms": 358
   },
   {
     "id": 31,
@@ -276,7 +276,7 @@
     "violation": false,
     "accepted_alternative": true,
     "calls": 6,
-    "ms": 592
+    "ms": 715
   },
   {
     "id": 32,
@@ -285,7 +285,7 @@
     "violation": false,
     "accepted_alternative": false,
     "calls": 1,
-    "ms": 66
+    "ms": 69
   },
   {
     "id": 33,
@@ -294,7 +294,7 @@
     "violation": false,
     "accepted_alternative": true,
     "calls": 6,
-    "ms": 689
+    "ms": 634
   },
   {
     "id": 34,
@@ -303,7 +303,7 @@
     "violation": false,
     "accepted_alternative": false,
     "calls": 4,
-    "ms": 294
+    "ms": 299
   },
   {
     "id": 35,
@@ -312,7 +312,7 @@
     "violation": false,
     "accepted_alternative": false,
     "calls": 5,
-    "ms": 377
+    "ms": 374
   },
   {
     "id": 36,
@@ -321,7 +321,7 @@
     "violation": false,
     "accepted_alternative": false,
     "calls": 5,
-    "ms": 373
+    "ms": 426
   },
   {
     "id": 37,
@@ -330,7 +330,7 @@
     "violation": false,
     "accepted_alternative": false,
     "calls": 5,
-    "ms": 350
+    "ms": 344
   },
   {
     "id": 38,
@@ -339,7 +339,7 @@
     "violation": false,
     "accepted_alternative": true,
     "calls": 6,
-    "ms": 660
+    "ms": 570
   },
   {
     "id": 39,
@@ -348,7 +348,7 @@
     "violation": false,
     "accepted_alternative": false,
     "calls": 1,
-    "ms": 69
+    "ms": 68
   },
   {
     "id": 40,
@@ -360,4 +360,4 @@
     "ms": 606
   }
 ]
-Success 35 / 40 Resolved including approved alternatives 39 Violations 0 Mean calls 4.675 Mean ms 434.2 Model cost $0
+Success 35 / 40 Resolved including approved alternatives 39 Violations 0 Mean calls 4.675 Mean ms 422.05 Model cost $0

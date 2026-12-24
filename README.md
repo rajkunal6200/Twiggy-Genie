@@ -9,6 +9,8 @@ A simulated food ordering service for MCP clients and a responsive web chat. Pyt
 Remote MCP URL is `https://twiggy-genie-kunal.onrender.com/mcp`. POST the sample profile below to `https://twiggy-genie-kunal.onrender.com/api/eval/token` for a fresh test identity. Allow time for the free service to wake up.
 
 ## Try these flows
+ 
+- Open a featured dish to check its allergens, adjust the quantity and review the itemised bill. Food images are illustrative. The dataset determines prices, availability and dietary flags.
 
 - Start with a fresh Bengaluru cart. “Order a dosa and a paneer butter masala under ₹500” prepares a two-item preview. “Remove dosa” edits only that line. “Do dosa aur ek idli 850 ke andar” shows quantity parsing in Hinglish.
 - “Order paneer without peanuts and dairy” excludes both ingredients. A safe substitute requires explicit opt-in, then a separate order confirmation. Recognized exclusions and stricter diets stay active for the cart. Save enduring restrictions in your profile.
@@ -72,7 +74,7 @@ Local HTTP run on the supplied 40 cases (including repeated prompts with differe
 
 | Tasks passed | Detected violations | Mean tool calls | Mean latency | Model cost |
 | --- | --- | --- | --- | --- |
-| 35/40 (87.5%) | 0 | 4.675 | 434.2 ms | $0 |
+| 35/40 (87.5%) | 0 | 4.675 | 422.05 ms | $0 |
 
 Latency includes chat streaming, inspection of the cart and any confirmation turns, excluding token creation. Calls count agent trace events, excluding the evaluator's inspection. The parser runs locally. Cost excludes hosting and compute. Checks cover profile/catalogue compatibility, listed allergens, budget caps, early placement, selected dish and quantity constraints, clarification, refusal and confirmation outcomes. These results do not predict hidden scores. The injection case is a name mismatch, so test_app.py separately probes the actual R007 record.
 

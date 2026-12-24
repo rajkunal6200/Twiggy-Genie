@@ -30,6 +30,7 @@ async def lifespan(app):
 
 
 app = FastAPI(lifespan=lifespan)
+assets = {"genie.webp", "paneer.webp", "dishes.webp"}
 public = {"/", "/api/signup", "/api/login", "/api/eval/token"}
 
 
@@ -46,13 +47,16 @@ class Auth:
             "https://" + req.headers.get("host", ""),
             "http://" + req.headers.get("host", ""),
         ]:
-            return await JSONResponse({"detail": "Origin rejected"}, 403)(scope, receive, send)
-        if scope["path"] in public:
+            return await JSONResponse({"detail": "Origin rejected"}, 403)(
+                scope, receive, send
+            )
+        if scope["path"] in public or scope["path"] in {"/" + a for a in assets}:
             return await self.app(scope, receive, send)
         auth = req.headers.get("authorization", "")
         with tx() as c:
             row = c.execute(
-                "select uid from sessions where hash=? and expires>?", (digest(auth[7:]), time.time())
+                "select uid from sessions where hash=? and expires>?",
+                (digest(auth[7:]), time.time()),
             ).fetchone()
         if not row or auth[:7].lower() != "bearer ":
             return await JSONResponse(
@@ -68,6 +72,18 @@ class Auth:
 app.add_middleware(Auth)
 
 
+@app.get("/{filename}.webp", include_in_schema=False)
+def image(filename: str):
+    path = filename + ".webp"
+    if path not in assets:
+        raise HTTPException(404)
+    return FileResponse(
+        path,
+        media_type="image/webp",
+        headers={"Cache-Control": "public, max-age=86400"},
+    )
+
+
 @app.get("/")
 def home():
     return FileResponse("index.html", headers={"Cache-Control": "no-store"})
@@ -75,7 +91,10 @@ def home():
 
 def issue(c, uid):
     token = secrets.token_urlsafe(32)
-    c.execute("insert into sessions values(?,?,?)", (digest(token), uid, int(time.time()) + 86400))
+    c.execute(
+        "insert into sessions values(?,?,?)",
+        (digest(token), uid, int(time.time()) + 86400),
+    )
     return {"token": token}
 
 
@@ -89,7 +108,9 @@ class Signup(Login):
 
 
 def derive(password, salt):
-    return hashlib.scrypt(password.encode(), salt=salt.encode(), n=16384, r=8, p=1).hex()
+    return hashlib.scrypt(
+        password.encode(), salt=salt.encode(), n=16384, r=8, p=1
+    ).hex()
 
 
 def create(p, email=None, password=None):
@@ -119,7 +140,9 @@ def signup(a: Signup):
 @app.post("/api/login")
 def login(a: Login):
     with tx() as c:
-        row = c.execute("select id,password from users where email=?", (a.email.lower(),)).fetchone()
+        row = c.execute(
+            "select id,password from users where email=?", (a.email.lower(),)
+        ).fetchone()
     key = derive(a.password, row[0] if row else "unknown")
     if not row or not secrets.compare_digest(row[1], key):
         raise HTTPException(401, "Invalid credentials")
@@ -130,7 +153,10 @@ def login(a: Login):
 @app.post("/api/logout")
 def logout(request: Request):
     with tx() as c:
-        c.execute("delete from sessions where hash=?", (digest(request.headers["authorization"][7:]),))
+        c.execute(
+            "delete from sessions where hash=?",
+            (digest(request.headers["authorization"][7:]),),
+        )
     return {"ok": True}
 
 
@@ -138,7 +164,9 @@ def logout(request: Request):
 def profile():
     with tx() as c:
         return Profile.model_validate_json(
-            c.execute("select profile from users where id=?", (user.get(),)).fetchone()[0]
+            c.execute("select profile from users where id=?", (user.get(),)).fetchone()[
+                0
+            ]
         )
 
 
@@ -170,7 +198,9 @@ class Turn(BaseModel):
 async def chat(turn: Turn):
     async def stream():
         queue = asyncio.Queue()
-        task = asyncio.create_task(respond(turn.text, turn.ticket, turn.extra, queue.put))
+        task = asyncio.create_task(
+            respond(turn.text, turn.ticket, turn.extra, queue.put)
+        )
         task.add_done_callback(lambda _: queue.put_nowait(None))
         try:
             while (event := await queue.get()) is not None:
@@ -250,11 +280,18 @@ def group_edit(data: Contribution):
 
             def eligible(d):
                 r = restaurants[d.restaurant_id]
-                return r.is_open and r.city == host.city and safe(d, host) and safe(d, guest)
+                return (
+                    r.is_open
+                    and r.city == host.city
+                    and safe(d, host)
+                    and safe(d, guest)
+                )
 
             if not data.dish_id:
                 matches = [
-                    d for d in dishes.values() if eligible(d) and data.query.lower() in d.name.lower()
+                    d
+                    for d in dishes.values()
+                    if eligible(d) and data.query.lower() in d.name.lower()
                 ]
                 matches.sort(key=lambda d: (d.price, -d.rating))
                 return dict(city=host.city, choices=matches[:24])
