@@ -2,6 +2,9 @@ import os, tempfile, unittest, json, secrets
 from unittest.mock import patch
 from concurrent.futures import ThreadPoolExecutor
 from fastapi.testclient import TestClient
+if os.getenv("DATABASE_URL"):
+    raise RuntimeError("Unset DATABASE_URL before running isolated SQLite tests")
+
 import commerce as shop
 from app import app
 

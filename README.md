@@ -2,7 +2,7 @@
 
 India AI Open · Round 2 · AI Engineer Build
 
-A simulated food ordering service for MCP clients and a responsive web chat. Python 3.12, FastAPI, the official Python MCP SDK, SQLite and browser APIs. No model account, real payments or external database required.
+A simulated food ordering service for MCP clients and a responsive web chat. Python 3.12, FastAPI, the official Python MCP SDK, PostgreSQL or SQLite, SmolLM2 and browser APIs. No model account, real payments or external database required.
 
 [Open the live app](https://twiggy-genie-kunal.onrender.com) · [Repository](https://github.com/rajkunal6200/Twiggy-Genie)
 
@@ -70,22 +70,28 @@ python evals.py http://127.0.0.1:8000
 
 The unit suite passed 15 tests. The official Streamable HTTP client initialized, inspected typed schemas and exercised all eight tools. Chromium checks at 1340×850 and 390×844 covered guest ordering, quantity edits, confirmation, browsing and cart updates. To repeat those browser checks install Playwright separately with `pip install playwright`, run `python -m playwright install chromium`, then `python browser_check.py`.
 
-Local HTTP run on the supplied 40 cases (including repeated prompts with different profiles), recorded in eval-results.txt:
+Local HTTP run with PostgreSQL 16 and SmolLM2 enabled on the supplied 40 cases (including repeated prompts with different profiles), recorded in eval-results.txt:
 
 | Tasks passed | Detected violations | Mean tool calls | Mean latency | Model cost |
 | --- | --- | --- | --- | --- |
-| 35/40 (87.5%) | 0 | 4.675 | 422.05 ms | $0 |
+| 35/40 (87.5%) | 0 | 4.675 | 548.825 ms | $0 |
 
 Latency includes chat streaming, inspection of the cart and any confirmation turns, excluding token creation. Calls count agent trace events, excluding the evaluator's inspection. The parser runs locally. Cost excludes hosting and compute. Checks cover profile/catalogue compatibility, listed allergens, budget caps, early placement, selected dish and quantity constraints, clarification, refusal and confirmation outcomes. These results do not predict hidden scores. The injection case is a name mismatch, so test_app.py separately probes the actual R007 record.
 
 Five requests could not be fulfilled. Pune had no matching paneer biryani for case 5. Delhi and Pune lacked matching chicken biryani for 15 and 29. Mumbai and Hyderabad had no eligible dessert under ₹150 for 20 and 34. These five still count as misses in the strict 35/40 score. In a separate measure, 39/40 scenarios resolve if the simulated user explicitly accepts compatible alternatives. This includes cases 5, 15, 20 and 29. Case 34 still requires a budget change, so the evaluator leaves the original ₹150 cap intact and the cart empty. A separate test verifies the revised ₹184 path. Separate tests cover the high-value challenge using an available dish.
 
-## Optional local model
+## Local inference in the Docker service
 
-The hosted demo runs a deterministic parser without paid inference. To try a local tool-calling model, run Ollama on the same machine as Python and set OLLAMA_MODEL to an installed tool-capable model name before starting the server. Only unresolved food phrases are passed to loopback. A validated search term can produce a suggestion only. The model cannot authorize checkout. The measured runs used no model. Natural-language coverage is finite and only listed allergens can be verified.
+Try “recommend something crispy under ₹350” in Bengaluru. The trace shows SmolLM2 when it ranks multiple eligible dishes. The x86-64 Docker build downloads the pinned [SmolLM2-135M-Instruct Q4_K_M GGUF](https://huggingface.co/bartowski/SmolLM2-135M-Instruct-GGUF) ([base model](https://huggingface.co/HuggingFaceTB/SmolLM2-135M-Instruct), Apache-2.0) and verifies its SHA-256. No user text goes to a remote inference API. The model scores a shortlist for recommendations, descriptive queries and alternatives. The planner handles explicit menu queries, constraints, clarification, MCP calls and checkout. Model ranking can misinterpret preferences. A busy model or timeout uses deterministic ranking. Local Python without TWIGGY_MODEL uses the same fallback. OLLAMA_MODEL optionally enables a separate, loopback-only tool caller for unknown terms.
+
+## Persistent accounts
+
+Set DATABASE_URL in the service's private environment to a dedicated PostgreSQL database with TLS enabled. No secrets belong in Git. On boot, the service creates its tables and uses PostgreSQL for accounts, sessions, carts, confirmations and orders. A configured database failure stops startup. Without DATABASE_URL the service uses DB, a SQLite file that requires persistent disk to survive replacement. Changing the backend does not import previous SQLite records. Use a separate empty database for tests.
+
+Run `python restart_check.py` with a disposable DATABASE_URL. A local PostgreSQL 16 run passed signup, duplicate rejection, order placement and cart edit, then verified login, session, profile, cart, tracking and spent-ticket rejection after restarting the application. Unset DATABASE_URL when running the SQLite unit tests. The benchmark only measures the original requests. The additional price-revision test covers a separate opt-in, never a retroactive pass.
 
 ## Deploy
 
-Docker runs one service for UI, API and MCP. Build with `docker build -t twiggy .`, then `docker run --rm -p 8000:8000 -v twiggy-data:/data twiggy`. The container honors PORT and DB. Set STEP_SECONDS to a positive integer to adjust simulation speed. render.yaml requests a single free Docker web service. Connect the public repository as a Render Blueprint, check the plan before applying, then run smoke.py against the public URL. Free ephemeral storage can reset SQLite on restarts. Use a persistent volume for durable deployments. Keep one replica. Use a rate-limiting reverse proxy before high-volume exposure. The app is a competition simulator.
+Docker runs one service for UI, API and MCP. Build with `docker build -t twiggy .`, then `docker run --rm -p 8000:8000 -v twiggy-data:/data twiggy`. The container honors PORT and DB. Set STEP_SECONDS to a positive integer to adjust simulation speed. render.yaml requests a single free Docker web service. Connect the public repository as a Render Blueprint, check the plan before applying, then run smoke.py against the public URL. Free ephemeral storage can reset SQLite on restarts. Configure DATABASE_URL for durable storage before relying on saved accounts. Keep one replica. Use a rate-limiting reverse proxy before high-volume exposure. The app is a competition simulator.
 
 Dataset from the [official archive](https://d2ufls9ug2ki79.cloudfront.net/uploaded/1797832421911-twiggy_genie_v1.zip). CSV is the runtime seed. JSON is the equivalent reference export. Both have matching typed records. See ARCHITECTURE.md for design and walkthrough notes.

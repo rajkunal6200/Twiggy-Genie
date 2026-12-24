@@ -1,4 +1,4 @@
-import asyncio, json, time, secrets, hashlib, sqlite3
+import asyncio, json, time, secrets, hashlib
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request, HTTPException
 from fastapi.responses import StreamingResponse, FileResponse, JSONResponse
@@ -117,12 +117,11 @@ def create(p, email=None, password=None):
     uid = secrets.token_hex(16)
     key = derive(password, uid) if password else None
     with tx() as c:
-        try:
-            c.execute(
-                "insert into users(id,email,password,profile) values(?,?,?,?)",
-                (uid, email, key, p.model_dump_json()),
-            )
-        except sqlite3.IntegrityError:
+        created = c.execute(
+            "insert into users(id,email,password,profile) values(?,?,?,?) on conflict(email) do nothing",
+            (uid, email, key, p.model_dump_json()),
+        )
+        if not created.rowcount:
             raise HTTPException(409, "Email already registered")
         return issue(c, uid)
 

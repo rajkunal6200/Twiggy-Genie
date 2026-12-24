@@ -1923,6 +1923,7 @@
         document.querySelectorAll(".decision").forEach((e) => e.remove());
         extra = false;
         await stream(r, (x) => {
+          if (x.model) trace.textContent += " · " + x.model + " ranked " + x.choice;
           if (x.tool)
             trace.textContent +=
               (trace.textContent ? " → " : "Tools · ") + x.tool;

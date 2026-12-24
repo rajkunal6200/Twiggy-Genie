@@ -130,8 +130,35 @@ def digest(s):
     return hashlib.sha256(s.encode()).hexdigest()
 
 
+postgres = os.environ.get("DATABASE_URL")
+pool = None
+if postgres:
+    from psycopg_pool import ConnectionPool
+
+    pool = ConnectionPool(postgres, min_size=0, max_size=4, timeout=15,
+                          check=ConnectionPool.check_connection,
+                          kwargs={"prepare_threshold": None, "connect_timeout": 10})
+
+
+class PgTransaction:
+    """All statements are fixed application SQL with positional parameters."""
+    def __init__(self, connection):
+        self.connection = connection
+
+    def execute(self, sql, args=()):
+        return self.connection.execute(sql.replace("?", "%s"), args)
+
+
 @contextmanager
 def tx():
+    if pool:
+        with pool.connection() as connection:
+            # Serialize this user's read-modify-write operations, including ticket consumption.
+            uid = user.get(None)
+            if uid:
+                connection.execute("select pg_advisory_xact_lock(hashtextextended(%s,0))", (uid,))
+            yield PgTransaction(connection)
+        return
     c = sqlite3.connect(db, timeout=10)
     try:
         with c:
@@ -142,14 +169,17 @@ def tx():
 
 
 with tx() as c:
-    c.executescript("""
-    create table if not exists users(id text primary key,email text unique,password text,profile text,cart text default '{}',ticket text,expiry integer,extra integer default 0);
-    create table if not exists sessions(hash text primary key,uid text,expires integer);
-    create table if not exists orders(id text primary key,uid text,created integer,snapshot text,cancelled integer default 0);
-    create index if not exists owner on orders(uid,created);
-    """)
-
-    fields = {r[1] for r in c.execute("pragma table_info(users)")}
+    sequence = ", rowid bigserial" if pool else ""
+    c.execute("""create table if not exists users(id text primary key,email text unique,password text,
+        profile text,cart text default '{}',ticket text,expiry bigint,extra integer default 0)""")
+    c.execute("create table if not exists sessions(hash text primary key,uid text,expires bigint)")
+    c.execute(f"""create table if not exists orders(id text primary key,uid text,created bigint,
+        snapshot text,cancelled integer default 0{sequence})""")
+    c.execute("create index if not exists owner on orders(uid,created)")
+    if pool:
+        fields = {r[0] for r in c.execute("select column_name from information_schema.columns where table_schema=current_schema() and table_name='users'")}
+    else:
+        fields = {r[1] for r in c.execute("pragma table_info(users)")}
     for name in ["rules", "invite", "invite_until", "proposal"]:
         if name not in fields:
             c.execute(f"alter table users add column {name} text")
@@ -410,7 +440,7 @@ stages = ["PLACED", "ACCEPTED", "PREPARING", "OUT_FOR_DELIVERY", "DELIVERED"]
 
 def read_order(c, order_id):
     row = c.execute(
-        "select id,created,snapshot,cancelled from orders where uid=? and (? is null or id=?) order by created desc,rowid desc limit 1",
+        "select id,created,snapshot,cancelled from orders where uid=? and (cast(? as text) is null or id=?) order by created desc,rowid desc limit 1",
         (user.get(), order_id, order_id),
     ).fetchone()
     if not row:
@@ -457,7 +487,7 @@ def place_order(confirmation_id: str, confirm_extra: bool = False) -> Checkout:
             )
         oid = secrets.token_hex(10)
         c.execute(
-            "insert into orders values(?,?,?,?,0)",
+            "insert into orders(id,uid,created,snapshot,cancelled) values(?,?,?,?,0)",
             (oid, user.get(), int(time.time()), result.model_dump_json()),
         )
         c.execute(

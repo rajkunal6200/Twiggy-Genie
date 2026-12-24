@@ -1,6 +1,7 @@
 """A deterministic tool planner. Only user text enters the parser."""
 
 import re, json, time
+import model
 from commerce import mcp, restaurants, dishes, tx, state, user, normalize
 
 
@@ -228,9 +229,11 @@ async def respond(text, ticket, extra, emit):
             requests.append((query, cuisine, count(part) or 1))
         elif re.search(r"\d+", part) and count(part) == 0:
             return reply("How many servings would you like?")
-    inferred = False
+    descriptive = bool(set(re.findall("[a-z]+", t)) & model.hints.keys())
+    inferred = descriptive and not requests and not swap
     if (
         not requests
+        and not inferred
         and len(opts) == 1
         and not swap
         and not set(t.split())
@@ -243,6 +246,7 @@ async def respond(text, ticket, extra, emit):
     if not requests:
         if (
             len(opts) == 1
+            and not inferred
             and not swap
             and maximum is None
             and not set(t.split())
@@ -347,6 +351,21 @@ async def respond(text, ticket, extra, emit):
                         d,
                     )
                     break
+        if len(requests) == 1 and not swap and (descriptive or alternative or t.startswith(("recommend", "suggest"))):
+            # Never exceed the cheapest eligible total when already above budget.
+            ceiling = max(p.budget, balance + n * d["price"])
+            eligible = {}
+            for match in found:
+                candidate = match["best_dish"]
+                if balance + n * candidate["price"] <= ceiling:
+                    eligible.setdefault(candidate["name"].split(" (")[0].lower(), candidate)
+            words = set(t.split())
+            def relevance(name):
+                return sum(any(w in name.split() for w in model.hints.get(word, ())) for word in words)
+            names = sorted(eligible, key=relevance, reverse=True)[:4]
+            if len(names)>1:
+                choice = await model.rank(t, names, emit)
+                d = eligible.get(choice, eligible[names[0]])
         selected.append((d, n))
         balance += n * d["price"]
     lines = [dict(dish_id=d["id"], quantity=n) for d, n in selected]
@@ -364,6 +383,7 @@ async def respond(text, ticket, extra, emit):
     if (
         alternative
         or inferred
+        or (descriptive and not swap)
         or t.startswith(("show", "suggest", "recommend", "find"))
     ):
         with tx() as c:
