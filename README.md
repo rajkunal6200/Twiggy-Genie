@@ -86,6 +86,11 @@ Try “recommend something crispy under ₹350” in Bengaluru. The trace shows 
 
 ## Persistent accounts
 
+The live Render service uses a dedicated Neon PostgreSQL 16 project in Singapore. A live redeploy preserved a test account, its existing session, profile, cart and simulated order. Fresh login worked and replaying a spent confirmation failed. Accounts from an older ephemeral SQLite instance are not recovered by switching databases.
+
+The first cold model request initially fell back to default ranking. The service now loads weights and warms the CPU kernels before accepting traffic. Free hosting may still take time to wake up.
+
+
 Set DATABASE_URL in the service's private environment to a dedicated PostgreSQL database with TLS enabled. No secrets belong in Git. On boot, the service creates its tables and uses PostgreSQL for accounts, sessions, carts, confirmations and orders. A configured database failure stops startup. Without DATABASE_URL the service uses DB, a SQLite file that requires persistent disk to survive replacement. Changing the backend does not import previous SQLite records. Use a separate empty database for tests.
 
 Run `python restart_check.py` with a disposable DATABASE_URL. A local PostgreSQL 16 run passed signup, duplicate rejection, order placement and cart edit, then verified login, session, profile, cart, tracking and spent-ticket rejection after restarting the application. Unset DATABASE_URL when running the SQLite unit tests. The benchmark only measures the original requests. The additional price-revision test covers a separate opt-in, never a retroactive pass.

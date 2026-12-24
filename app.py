@@ -4,6 +4,7 @@ from fastapi import FastAPI, Request, HTTPException
 from fastapi.responses import StreamingResponse, FileResponse, JSONResponse
 from pydantic import BaseModel, Field
 import httpx
+import model
 from commerce import (
     centres,
     restaurants,
@@ -25,6 +26,9 @@ remote = mcp.streamable_http_app()
 
 @asynccontextmanager
 async def lifespan(app):
+    # Load weights and initialise CPU kernels before accepting the first chat request.
+    if model.path:
+        await asyncio.to_thread(model.select, "crispy", ["dosa", "rice"])
     async with mcp.session_manager.run():
         yield
 
