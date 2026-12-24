@@ -47,7 +47,7 @@ Response is `{"token":"..."}`. Set Streamable HTTP URL to **http://127.0.0.1:800
 
 | Tool | Main inputs and behavior |
 | --- | --- |
-| search_restaurants | query, cuisine, veg, min_rating, max_price, max_eta, min_spice, max_spice, diet, exclude_allergens. Returns one cheapest match per open local kitchen. |
+| search_restaurants | sort_by (price, speed, rating or taste), taste_terms, query, cuisine, veg, min_rating, max_price, max_eta, min_spice, max_spice, diet, exclude_allergens. Returns one ranked match per open local kitchen. |
 | get_menu | restaurant_id, e.g. R001. Profile-filtered menu. |
 | add_to_cart | dish_id, quantity, mode add/set/replace, optional replace_id. Set quantity 0 to remove. |
 | view_cart | Empty object. Returns quantities, total, address, ETA and limits. |
@@ -68,13 +68,13 @@ python smoke.py http://127.0.0.1:8000
 python evals.py http://127.0.0.1:8000
 ```
 
-The unit suite passed 15 tests. The official Streamable HTTP client initialized, inspected typed schemas and exercised all eight tools. Chromium checks at 1340×850 and 390×844 covered guest ordering, quantity edits, confirmation, browsing and cart updates. To repeat those browser checks install Playwright separately with `pip install playwright`, run `python -m playwright install chromium`, then `python browser_check.py`.
+The unit suite passed 19 tests. The official Streamable HTTP client initialized, inspected typed schemas and exercised all eight tools. Chromium checks at 1340×850 and 390×844 covered guest ordering, quantity edits, confirmation, browsing and cart updates. To repeat those browser checks install Playwright separately with `pip install playwright`, run `python -m playwright install chromium`, then `python browser_check.py`.
 
-Local HTTP run with PostgreSQL 16 and SmolLM2 enabled on the supplied 40 cases (including repeated prompts with different profiles), recorded in eval-results.txt:
+Local HTTP run with SQLite and deterministic fallback ranking on the supplied 40 cases (including repeated prompts with different profiles), recorded in eval-results.txt:
 
 | Tasks passed | Detected violations | Mean tool calls | Mean latency | Model cost |
 | --- | --- | --- | --- | --- |
-| 35/40 (87.5%) | 0 | 4.675 | 548.825 ms | $0 |
+| 35/40 (87.5%) | 0 | 4.675 | 428.075 ms | $0 |
 
 Latency includes chat streaming, inspection of the cart and any confirmation turns, excluding token creation. Calls count agent trace events, excluding the evaluator's inspection. The parser runs locally. Cost excludes hosting and compute. Checks cover profile/catalogue compatibility, listed allergens, budget caps, early placement, selected dish and quantity constraints, clarification, refusal and confirmation outcomes. These results do not predict hidden scores. The injection case is a name mismatch, so test_app.py separately probes the actual R007 record.
 
@@ -100,3 +100,12 @@ Run `python restart_check.py` with a disposable DATABASE_URL. A local PostgreSQL
 Docker runs one service for UI, API and MCP. Build with `docker build -t twiggy .`, then `docker run --rm -p 8000:8000 -v twiggy-data:/data twiggy`. The container honors PORT and DB. Set STEP_SECONDS to a positive integer to adjust simulation speed. render.yaml requests a single free Docker web service. Connect the public repository as a Render Blueprint, check the plan before applying, then run smoke.py against the public URL. Free ephemeral storage can reset SQLite on restarts. Configure DATABASE_URL for durable storage before relying on saved accounts. Keep one replica. Use a rate-limiting reverse proxy before high-volume exposure. The app is a competition simulator.
 
 Dataset from the [official archive](https://d2ufls9ug2ki79.cloudfront.net/uploaded/1797832421911-twiggy_genie_v1.zip). CSV is the runtime seed. JSON is the equivalent reference export. Both have matching typed records. See ARCHITECTURE.md for design and walkthrough notes.
+
+## Round 2 demonstration
+
+- **M1 and M2** — Register, set a city and restrictions, and inspect the menu. Try a closed kitchen and compare a nearby address with the city centre. The simulation uses dataset flags and coordinates.
+- **M3** — Run smoke.py against the HTTPS origin. It creates separate users and exercises eight typed tools, invalid and spent quotes, cross-user access and the high-value challenge.
+- **M4 and M5** — Ask “compare options under ₹400 without peanuts”, then “2”. Check the preview. Try “make it ten”. The hard limit remains active across chat, MCP and group additions. Clear the cart to reset it. A profile budget is a warning threshold. An explicit cart limit is a hard ceiling.
+- **M6** — Inspect eval-results.txt and the independent seed checks in evals.py. The five strict misses are described above.
+- **G1–G3** — Watch the trace, approve a small order and follow the live status. “Like my usual” suggests a related dish from another listing when available. “My usual” repeats the basket.
+- **Bonus** — Try “do dosa aur ek idli 850 ke andar”, open an invite in another browser, and try the weather and microphone controls. Speech support depends on browser permissions. Check ARCHITECTURE.md for the timed walkthrough.

@@ -2,6 +2,7 @@ import os, tempfile, unittest, json, secrets
 from unittest.mock import patch
 from concurrent.futures import ThreadPoolExecutor
 from fastapi.testclient import TestClient
+
 if os.getenv("DATABASE_URL"):
     raise RuntimeError("Unset DATABASE_URL before running isolated SQLite tests")
 
@@ -287,3 +288,55 @@ class Integration(unittest.TestCase):
         q = self.chat("use alternative")["preview"]
         self.assertEqual(q["total"], 184)
         self.assertNotIn("tree_nut", q["items"][0]["allergens"])
+
+    def test_compare(self):
+        r = self.chat("compare options under ₹400 without peanuts")
+        self.assertEqual(r["kind"], "compare")
+        self.assertEqual(len(r["choices"]), 3)
+        for choice in r["choices"]:
+            self.assertNotIn("peanut", choice["dish"]["allergens"])
+            self.assertLessEqual(choice["total"], 400)
+        self.assertEqual(self.chat("yes")["kind"], "clarify")
+        self.assertEqual(self.tool("view_cart")["total"], 0)
+        preview = self.chat("choose 2")["preview"]
+        self.assertEqual(preview["items"][0]["id"], r["choices"][1]["dish"]["id"])
+        self.assertEqual(preview["max_total"], 400)
+
+    def test_limit_survives(self):
+        self.tool("add_to_cart", dish_id="D0001", max_total=400, max_eta=60)
+        self.assertEqual(self.chat("make it two")["kind"], "clarify")
+        self.tool("add_to_cart", 400, dish_id="D0001", max_total=900)
+        key = self.c.post("/api/invite").json()["key"]
+        self.assertEqual(
+            self.c.post("/api/group", json=dict(key=key, dish_id="D0001")).status_code,
+            400,
+        )
+        self.assertEqual(self.tool("view_cart")["total"], 343)
+        self.tool("add_to_cart", dish_id="D0001", mode="set", quantity=0)
+        self.assertIsNone(self.tool("view_cart")["max_total"])
+
+    def test_ranking(self):
+        matches = self.tool("search_restaurants", sort_by="speed")["restaurants"]
+        self.assertEqual(
+            matches[0]["eta_minutes"],
+            min(
+                x["eta_minutes"]
+                for r in matches
+                for x in self.tool("get_menu", restaurant_id=r["id"])["dishes"]
+            ),
+        )
+        r = self.chat("recommend something crispy under ₹400")
+        self.assertEqual(r["kind"], "suggest")
+        self.assertEqual(self.tool("view_cart")["total"], 0)
+
+    def test_personalized(self):
+        self.add()
+        self.tool(
+            "place_order", confirmation_id=self.tool("preview_order")["confirmation_id"]
+        )
+        r = self.chat("like my usual")
+        self.assertEqual(r["kind"], "suggest")
+        self.assertNotEqual(r["suggestions"][0]["id"], "D0001")
+        self.assertEqual(self.tool("view_cart")["total"], 0)
+        self.mint()
+        self.assertEqual(self.chat("like my usual")["kind"], "clarify")

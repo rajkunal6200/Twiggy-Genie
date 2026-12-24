@@ -3,7 +3,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Twiggy Genie • Food ordering</title>
-  <link rel="icon" href="/genie.webp" /><link
+  <link rel="icon" href="/chilli.webp" /><link
     rel="preload"
     as="image"
     href="/paneer.webp"
@@ -1143,11 +1143,46 @@
       color: var(--red);
       font-size: 14px;
     }
+    :root{--ink:#2f1630;--hot:#e74620;--red:#bd3512;--line:#ece3e4}
+    body{background:#fbf8f6}
+    .hero{background:#400637;box-shadow:0 9px 22px #49103912}
+    .hero:after{background:linear-gradient(96deg,#38042f 2%,#480939 29%,#480939df 39%,#48093900 68%),linear-gradient(0deg,#25001c55,transparent 50%)}
+    h1{color:#fffaf2}
+    h1 em{color:#ffbc59}
+    .kicker{color:#ffda9f}
+    .kicker .ico{fill:#ffc45d}
+    .hero p{color:#fff2ea;max-width:42%}
+    #talk img,.brand img{border-radius:30%;box-shadow:0 3px 9px #45043726}
+    #compareBar{margin-bottom:22px;display:flex;align-items:center;gap:12px;background:#f5eaf2;border:1px solid #eddaea;border-radius:17px;padding:12px 16px;margin-top:16px;color:#500c43}
+    #compareBar button,.chooseMeal{background:#49083d;color:white;border-radius:99px;margin-left:auto}
+    #compareBar button:hover,.chooseMeal:hover{background:#771257}
+    #compareBar img{width:42px;border-radius:14px;transform:rotate(-6deg)}
+    #compareBar small{color:#73566c}
+    .matchList{display:grid;gap:9px;margin-top:10px}
+    .matchItem{display:flex;align-items:center;gap:12px;background:white;border:1px solid #e9d9e5;border-radius:16px;padding:12px}
+    .matchItem strong,.matchItem small{display:block}
+    .matchItem .tagline{color:#a33712;font-weight:750;font-size:12px}
+    .matchItem .thumb{width:62px;height:62px;flex:none}
+    .matchItem button{flex:none}
+    .matchItem:hover{border-color:#b684a9}
+    .limit{padding:9px;border-radius:10px;background:#eff7ef;color:#185739;font-weight:650;font-size:13px}
+    .pick{transition:transform .2s,box-shadow .2s}
+    @media(hover:hover) and (prefers-reduced-motion:no-preference){.pick:hover{transform:translateY(-4px);box-shadow:0 10px 24px #4a003319}}
+    @media(max-width:700px){
+      .hero:after{background:linear-gradient(95deg,#3b0430 5%,#410333ed 34%,#42043999 50%,transparent 75%)}
+      #compareBar{gap:8px;padding:10px;font-size:13px}
+      #compareBar small{font-size:11px;line-height:1.3}
+      #compareBar img{width:34px;border-radius:11px}
+      #compareBar button{font-size:12px;padding:10px}
+      .matchItem{display:grid;grid-template-columns:1fr;gap:6px}
+      .matchItem .thumb{display:none}
+      .matchItem button{width:100%}
+    }
   </style>
   <header>
     <nav>
       <button class="brand" onclick="home()" aria-label="Twiggy Genie home">
-        <img src="/genie.webp" alt="" />
+        <img src="/chilli.webp" alt="" />
         <div>Twiggy<span> Genie</span></div>
       </button>
       <div class="tabs">
@@ -1239,6 +1274,11 @@
           </div>
         </div>
         <div id="ideas" class="prompts"></div>
+        <div id="compareBar">
+          <img src="/chilli.webp" alt=""/>
+          <div><strong>Genie’s shortlist</strong><small>Compare price, speed and ratings within your budget.</small></div>
+          <button onclick="ask('Compare options')">Compare →</button>
+        </div>
         <button hidden id="resume" onclick="tab(false)">
           Continue conversation →
         </button>
@@ -1251,7 +1291,7 @@
       <div id="talk" hidden>
         <div class="row spread">
           <div class="row">
-            <img src="/genie.webp" alt="" />
+            <img src="/chilli.webp" alt="" />
             <div><strong>Genie</strong><small id="location"></small></div>
           </div>
           <button class="outline" onclick="home()">← Home</button>
@@ -1636,6 +1676,8 @@
       b.append(
         node("h2", "₹" + basket.total + " · " + basket.eta_minutes + " min"),
       );
+      if (basket.max_total || basket.max_eta)
+        b.append(node("div", [basket.max_total && "₹"+(basket.max_total-basket.total)+" left", basket.max_eta && basket.max_eta+" min limit"].filter(Boolean).join(" · "), "limit"));
       if (basket.requires_extra_confirmation)
         b.append(
           node(
@@ -1939,6 +1981,21 @@
         ticket = result.preview?.confirmation_id || result.ticket || null;
         extra = result.kind === "challenge";
         await refresh();
+        if (result.choices) {
+          const list = node("div", "", "matchList");
+          result.choices.forEach((choice,i) => {
+            const d = choice.dish, card = node("div","","matchItem"), info = node("div");
+            info.append(
+              node("div", (i+1)+" · "+choice.label+(choice.recommended?" · Genie pick":""), "tagline"),
+              node("strong", choice.quantity+" × "+d.name),
+              node("small",choice.restaurant+" · ★ "+d.rating.toFixed(1)),
+              node("small",details(d))
+            );
+            card.append(photo(d,true),info,btn("Review ₹"+choice.total,()=>ask("choose "+(i+1)),"chooseMeal decision"));
+            list.append(card);
+          });
+          box.append(list);
+        }
         if (result.preview) receipt(box, result.preview);
         if (ticket) {
           let actions = node("div", "", "row decision");
@@ -1972,7 +2029,10 @@
           );
           box.append(actions);
         }
-        if (result.kind === "placed") endSharing();
+        if (result.kind === "placed") {
+          endSharing();
+          box.append(btn("Find something similar", () => ask("like my usual"), "outline decision"));
+        }
         if (result.order)
           follow(result.order).catch((e) => {
             if (e.name !== "AbortError") notice("Tracking interrupted");

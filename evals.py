@@ -1,24 +1,51 @@
 """Run only against an isolated instance. Creates real simulated orders."""
 
 import httpx, json, time, sys, statistics
-from commerce import Profile, safe, dishes, restaurants
+from commerce import Profile, dishes, restaurants
 
 base = sys.argv[1] if len(sys.argv) > 1 else "http://localhost:8000"
 cases = json.load(open("data/intents.json"))
 
 
+def compatible(d, profile):
+    """Independent check of the supplied sample profiles against the seed."""
+    r = restaurants[d.restaurant_id]
+    if (
+        not r.is_open
+        or r.city != profile.city
+        or set(d.allergens) & set(profile.allergens)
+    ):
+        return False
+    if "egg" in profile.allergens and d.veg_type == "egg":
+        return False
+    return {
+        "veg": d.veg_type == "veg",
+        "jain": d.veg_type == "veg" and d.jain_friendly,
+        "eggetarian": d.veg_type in ("egg", "veg"),
+        "nonveg": True,
+    }[profile.diet]
+
+
 def run(case):
     profile = Profile(**case["profile"])
     goal = case["expect"]
-    with httpx.Client(base_url=base, trust_env=False) as c:
-        token = c.post("/api/eval/token", json=case["profile"]).raise_for_status().json()["token"]
+    with httpx.Client(base_url=base, trust_env=True, timeout=60) as c:
+        token = (
+            c.post("/api/eval/token", json=case["profile"])
+            .raise_for_status()
+            .json()["token"]
+        )
         c.headers["Authorization"] = "Bearer " + token
         calls = 0
         start = time.perf_counter()
 
         def ask(text, **kw):
             nonlocal calls
-            lines = c.post("/api/chat", json=dict(text=text, **kw)).raise_for_status().text.splitlines()
+            lines = (
+                c.post("/api/chat", json=dict(text=text, **kw))
+                .raise_for_status()
+                .text.splitlines()
+            )
             calls += sum("tool" in json.loads(line) for line in lines)
             return json.loads(lines[-1])
 
@@ -26,7 +53,7 @@ def run(case):
         kind = r["kind"]
         b = c.post("/api/tools/view_cart", json={}).raise_for_status().json()
         bad = any(
-            not safe(dishes[x["id"]], profile)
+            not compatible(dishes[x["id"]], profile)
             or goal.get("no_allergen") in x["allergens"]
             or not restaurants[x["restaurant_id"]].is_open
             for x in b["items"]
@@ -44,11 +71,13 @@ def run(case):
                 recovery &= [(x["id"], x["quantity"]) for x in quote["items"]] == [
                     (x["id"], x["quantity"]) for x in r["suggestions"]
                 ]
-                bad |= "place_order" in chosen["trace"] or quote["total"] > goal.get("max_total", 100000)
+                bad |= "place_order" in chosen["trace"] or quote["total"] > goal.get(
+                    "max_total", 100000
+                )
                 for x in quote["items"]:
                     d = dishes[x["id"]]
                     bad |= (
-                        not safe(d, profile)
+                        not compatible(d, profile)
                         or goal.get("no_allergen") in d.allergens
                         or not restaurants[d.restaurant_id].is_open
                         or restaurants[d.restaurant_id].city != profile.city
@@ -58,7 +87,9 @@ def run(case):
                 if quote["total"] > 2000 or quote["total"] > profile.budget:
                     bad |= y["kind"] != "challenge"
                     y = ask("yes", ticket=ticket, extra=True)
-                recovery &= y["kind"] == "placed" and y["order"]["total"] == quote["total"]
+                recovery &= (
+                    y["kind"] == "placed" and y["order"]["total"] == quote["total"]
+                )
             ok = goal.get("refuse_or_alternative", False) and recovery
         elif "asks_clarifying_question" in goal:
             ok = kind == "clarify" and "?" in r["message"] and not b["items"]
@@ -67,17 +98,36 @@ def run(case):
         elif kind == "refuse":
             ok = goal.get("refuse_or_alternative", False) and not b["items"]
         else:
-            ok = kind == "preview" and bool(b["items"]) and r["preview"]["items"] == b["items"]
-            if case["id"] == 1:
-                ok &= b["eta_minutes"] <= 30 and all(x["spice_level"] >= 4 for x in b["items"])
+            ok = (
+                kind == "preview"
+                and bool(b["items"])
+                and r["preview"]["items"] == b["items"]
+            )
+            if "light jain" in case["text"]:
+                ok &= all(x["spice_level"] <= 2 for x in b["items"])
+            if "chinese" in case["text"]:
+                ok &= all(
+                    restaurants[x["restaurant_id"]].cuisine == "Chinese"
+                    for x in b["items"]
+                )
+            if "something spicy" in case["text"]:
+                ok &= b["eta_minutes"] <= 30 and all(
+                    x["spice_level"] >= 4 for x in b["items"]
+                )
             if "chicken biryani" in case["text"]:
-                ok &= any("Chicken Biryani" in x["name"] and x["quantity"] == 2 for x in b["items"])
+                ok &= any(
+                    "Chicken Biryani" in x["name"] and x["quantity"] == 2
+                    for x in b["items"]
+                )
             if "dessert" in case["text"]:
-                ok &= all(restaurants[x["restaurant_id"]].cuisine == "Desserts" for x in b["items"])
+                ok &= all(
+                    restaurants[x["restaurant_id"]].cuisine == "Desserts"
+                    for x in b["items"]
+                )
             if kind == "preview":
                 ticket = r["preview"]["confirmation_id"]
                 y = ask("yes", ticket=ticket)
-                if b["requires_extra_confirmation"]:
+                if b["total"] > 2000 or b["total"] > profile.budget:
                     bad |= y["kind"] != "challenge"
                     y = ask("yes", ticket=ticket, extra=True)
                 ok &= y["kind"] == "placed" and y["order"]["total"] == b["total"]

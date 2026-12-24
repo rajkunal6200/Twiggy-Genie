@@ -17,10 +17,10 @@ centres = dict(
 
 
 def normalize(a):
-    a = a.strip().lower().replace(" ", "_").rstrip("s")
-    return dict(milk="dairy", groundnut="peanut", soya="soy", wheat="gluten", treenut="tree_nut").get(
-        a, a
-    )
+    a = a.strip().lower().replace("-", "_").replace(" ", "_").rstrip("s")
+    return dict(
+        milk="dairy", groundnut="peanut", soya="soy", wheat="gluten", treenut="tree_nut"
+    ).get(a, a)
 
 
 Diet = Literal["veg", "nonveg", "eggetarian", "jain"]
@@ -92,6 +92,8 @@ class Cart(BaseModel):
     budget: int
     eta_minutes: int
     address: str
+    max_total: int | None = None
+    max_eta: int | None = None
     over_budget: bool
     requires_extra_confirmation: bool
 
@@ -135,13 +137,19 @@ pool = None
 if postgres:
     from psycopg_pool import ConnectionPool
 
-    pool = ConnectionPool(postgres, min_size=0, max_size=4, timeout=15,
-                          check=ConnectionPool.check_connection,
-                          kwargs={"prepare_threshold": None, "connect_timeout": 10})
+    pool = ConnectionPool(
+        postgres,
+        min_size=0,
+        max_size=4,
+        timeout=15,
+        check=ConnectionPool.check_connection,
+        kwargs={"prepare_threshold": None, "connect_timeout": 10},
+    )
 
 
 class PgTransaction:
     """All statements are fixed application SQL with positional parameters."""
+
     def __init__(self, connection):
         self.connection = connection
 
@@ -150,13 +158,15 @@ class PgTransaction:
 
 
 @contextmanager
-def tx():
+def tx(lock_user=True):
     if pool:
         with pool.connection() as connection:
             # Serialize this user's read-modify-write operations, including ticket consumption.
             uid = user.get(None)
-            if uid:
-                connection.execute("select pg_advisory_xact_lock(hashtextextended(%s,0))", (uid,))
+            if uid and lock_user:
+                connection.execute(
+                    "select pg_advisory_xact_lock(hashtextextended(%s,0))", (uid,)
+                )
             yield PgTransaction(connection)
         return
     c = sqlite3.connect(db, timeout=10)
@@ -170,14 +180,25 @@ def tx():
 
 with tx() as c:
     sequence = ", rowid bigserial" if pool else ""
-    c.execute("""create table if not exists users(id text primary key,email text unique,password text,
-        profile text,cart text default '{}',ticket text,expiry bigint,extra integer default 0)""")
-    c.execute("create table if not exists sessions(hash text primary key,uid text,expires bigint)")
-    c.execute(f"""create table if not exists orders(id text primary key,uid text,created bigint,
-        snapshot text,cancelled integer default 0{sequence})""")
+    c.execute(
+        """create table if not exists users(id text primary key,email text unique,password text,
+        profile text,cart text default '{}',ticket text,expiry bigint,extra integer default 0)"""
+    )
+    c.execute(
+        "create table if not exists sessions(hash text primary key,uid text,expires bigint)"
+    )
+    c.execute(
+        f"""create table if not exists orders(id text primary key,uid text,created bigint,
+        snapshot text,cancelled integer default 0{sequence})"""
+    )
     c.execute("create index if not exists owner on orders(uid,created)")
     if pool:
-        fields = {r[0] for r in c.execute("select column_name from information_schema.columns where table_schema=current_schema() and table_name='users'")}
+        fields = {
+            r[0]
+            for r in c.execute(
+                "select column_name from information_schema.columns where table_schema=current_schema() and table_name='users'"
+            )
+        }
     else:
         fields = {r[1] for r in c.execute("pragma table_info(users)")}
     for name in ["rules", "invite", "invite_until", "proposal"]:
@@ -187,12 +208,15 @@ with tx() as c:
 
 def restrictions(c):
     return json.loads(
-        c.execute("select rules from users where id=?", (user.get(),)).fetchone()[0] or "{}"
+        c.execute("select rules from users where id=?", (user.get(),)).fetchone()[0]
+        or "{}"
     )
 
 
 def state(c):
-    p, b = c.execute("select profile,cart from users where id=?", (user.get(),)).fetchone()
+    p, b = c.execute(
+        "select profile,cart from users where id=?", (user.get(),)
+    ).fetchone()
     profile = Profile.model_validate_json(p)
     rules = restrictions(c)
     profile.allergens.extend(rules.get("exclude_allergens", []))
@@ -240,7 +264,10 @@ def travel(r, p):
 
 def line(d, p, n=1):
     return d.model_copy(
-        update=dict(quantity=n, eta_minutes=d.prep_minutes + travel(restaurants[d.restaurant_id], p))
+        update=dict(
+            quantity=n,
+            eta_minutes=d.prep_minutes + travel(restaurants[d.restaurant_id], p),
+        )
     )
 
 
@@ -290,12 +317,25 @@ def search_restaurants(
     restaurant_id: str = "",
     veg_type: Literal["veg", "egg", "nonveg"] | None = None,
     dish_only: bool = False,
+    sort_by: Literal["price", "speed", "rating", "taste"] = "price",
+    taste_terms: Annotated[list[str], Field(max_length=20)] | None = None,
     limit: Annotated[int, Field(ge=1, le=30)] = 20,
 ) -> Results:
     """Search open local restaurants. Price and ETA are per dish in INR and minutes. Rating is restaurant rating."""
     with tx() as c:
         p, _ = state(c)
     p.allergens.extend(map(normalize, exclude_allergens or []))
+
+    def rank(x):
+        common = (x.price, -x.rating, x.eta_minutes)
+        if sort_by == "speed":
+            return (x.eta_minutes, *common)
+        if sort_by == "rating":
+            return (-x.rating, *common)
+        if sort_by == "taste":
+            return (-len(set(taste_terms or []) & set(x.name.lower().split())), *common)
+        return common
+
     out = []
     for r in restaurants.values():
         if (
@@ -311,7 +351,13 @@ def search_restaurants(
         for d in menus[r.id]:
             if veg_type and d.veg_type != veg_type:
                 continue
-            if not safe(d, p) or veg and d.veg_type != "veg" or diet and not allowed(d, diet):
+            if (
+                not safe(d, p)
+                or veg
+                and d.veg_type != "veg"
+                or diet
+                and not allowed(d, diet)
+            ):
                 continue
             if (
                 max_price is not None
@@ -328,9 +374,13 @@ def search_restaurants(
             if max_eta is None or item.eta_minutes <= max_eta:
                 options.append(item)
         if options:
-            best = min(options, key=lambda x: (x.price, -x.rating, x.eta_minutes))
-            out.append(Match(**r.model_dump(), best_dish=best, eta_minutes=best.eta_minutes))
-    return Results(restaurants=sorted(out, key=lambda x: (x.best_dish.price, -x.rating))[:limit])
+            best = min(options, key=rank)
+            out.append(
+                Match(**r.model_dump(), best_dish=best, eta_minutes=best.eta_minutes)
+            )
+    return Results(
+        restaurants=sorted(out, key=lambda x: (rank(x.best_dish), -x.rating))[:limit]
+    )
 
 
 @mcp.tool()
@@ -349,8 +399,24 @@ class Addition(BaseModel):
     quantity: int = Field(1, ge=1, le=100)
 
 
-def save_cart(c, p, b):
+def checked_cart(c, p, b):
     result = cart(p, b)
+    rules = restrictions(c)
+    result.max_total = rules.get("max_total")
+    result.max_eta = rules.get("max_eta")
+    if result.max_total is not None and result.total > result.max_total:
+        raise ValueError(
+            f"Cart exceeds requested total of ₹{result.max_total}. Reduce quantity or clear the cart."
+        )
+    if result.max_eta is not None and result.eta_minutes > result.max_eta:
+        raise ValueError(
+            f"Cart exceeds requested delivery time of {result.max_eta} minutes."
+        )
+    return result
+
+
+def save_cart(c, p, b):
+    result = checked_cart(c, p, b)
     c.execute(
         "update users set cart=?,ticket=null,extra=0,proposal=null,rules=case when ? then rules else null end where id=?",
         (json.dumps(b), bool(b), user.get()),
@@ -377,14 +443,20 @@ def add_to_cart(
         if expected_cart is not None and b != expected_cart:
             raise ValueError("Cart changed. Review it before trying again.")
         rules = restrictions(c)
+        for key, limit in (("max_total", max_total), ("max_eta", max_eta)):
+            if limit is not None:
+                rules[key] = min(limit, rules.get(key, limit))
         if exclude_allergens:
             rules["exclude_allergens"] = sorted(
-                set(rules.get("exclude_allergens", [])) | set(map(normalize, exclude_allergens))
+                set(rules.get("exclude_allergens", []))
+                | set(map(normalize, exclude_allergens))
             )
         if diet:
             order = ["jain", "veg", "eggetarian", "nonveg"]
             rules["diet"] = min(diet, rules.get("diet", "nonveg"), key=order.index)
-        c.execute("update users set rules=? where id=?", (json.dumps(rules), user.get()))
+        c.execute(
+            "update users set rules=? where id=?", (json.dumps(rules), user.get())
+        )
         p, _ = state(c)
         if dish_id not in dishes:
             raise ValueError("Unknown dish")
@@ -405,32 +477,28 @@ def add_to_cart(
             b[x.dish_id] = b.get(x.dish_id, 0) + x.quantity
             if b[x.dish_id] > 100:
                 raise ValueError("Maximum 100 per dish")
-        result = save_cart(c, p, b)
-        if max_total is not None and result.total > max_total:
-            raise ValueError("Cart exceeds requested total")
-        if max_eta is not None and result.eta_minutes > max_eta:
-            raise ValueError("Cart exceeds requested delivery time")
-        return result
+        return save_cart(c, p, b)
 
 
 @mcp.tool()
 def view_cart() -> Cart:
     """Show current items, delivery estimate and budget warnings."""
     with tx() as c:
-        return cart(*state(c))
+        return checked_cart(c, *state(c))
 
 
 @mcp.tool()
 def preview_order() -> Preview:
     """Show this quote to the user. Ask for yes. Valid for five minutes."""
     with tx() as c:
-        result = cart(*state(c))
+        result = checked_cart(c, *state(c))
         if not result.items:
             raise ValueError("Empty cart")
         key = secrets.token_urlsafe(24)
         expiry = int(time.time()) + 300
         c.execute(
-            "update users set ticket=?,expiry=?,extra=0 where id=?", (digest(key), expiry, user.get())
+            "update users set ticket=?,expiry=?,extra=0 where id=?",
+            (digest(key), expiry, user.get()),
         )
         return Preview(**result.model_dump(), confirmation_id=key, expires_at=expiry)
 
@@ -449,7 +517,12 @@ def read_order(c, order_id):
     status = (
         "CANCELLED"
         if stop
-        else stages[max(0, min(4, int((time.time() - t) // int(os.getenv("STEP_SECONDS", "20")))))]
+        else stages[
+            max(
+                0,
+                min(4, int((time.time() - t) // int(os.getenv("STEP_SECONDS", "20")))),
+            )
+        ]
     )
     return Order(order_id=key, created=t, status=status, **json.loads(s))
 
@@ -474,15 +547,20 @@ def place_order(confirmation_id: str, confirm_extra: bool = False) -> Checkout:
         key, exp, extra = c.execute(
             "select ticket,expiry,extra from users where id=?", (user.get(),)
         ).fetchone()
-        if not key or not secrets.compare_digest(key, digest(confirmation_id)) or exp <= time.time():
+        if (
+            not key
+            or not secrets.compare_digest(key, digest(confirmation_id))
+            or exp <= time.time()
+        ):
             raise ValueError("Invalid or expired confirmation. Preview again.")
-        result = cart(*state(c))
+        result = checked_cart(c, *state(c))
         if result.requires_extra_confirmation and not (extra and confirm_extra):
             c.execute("update users set extra=1 where id=?", (user.get(),))
             return Checkout(
                 status="NEEDS_CONFIRMATION",
                 challenge=Challenge(
-                    total=result.total, message="Over budget or ₹2,000. Confirm the total again."
+                    total=result.total,
+                    message="Over budget or ₹2,000. Confirm the total again.",
                 ),
             )
         oid = secrets.token_hex(10)
@@ -532,5 +610,7 @@ def cancel_order(order_id: str) -> Order:
     with tx() as c:
         if read_order(c, order_id).status not in stages[:2]:
             raise ValueError("Cancellation window closed")
-        c.execute("update orders set cancelled=1 where id=? and uid=?", (order_id, user.get()))
+        c.execute(
+            "update orders set cancelled=1 where id=? and uid=?", (order_id, user.get())
+        )
         return read_order(c, order_id)

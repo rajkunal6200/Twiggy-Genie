@@ -11,6 +11,7 @@ from commerce import (
     dishes,
     safe,
     save_cart,
+    PgTransaction,
     Profile,
     tx,
     state,
@@ -34,7 +35,7 @@ async def lifespan(app):
 
 
 app = FastAPI(lifespan=lifespan)
-assets = {"genie.webp", "paneer.webp", "dishes.webp"}
+assets = {"chilli.webp", "genie.webp", "paneer.webp", "dishes.webp"}
 public = {"/", "/api/signup", "/api/login", "/api/eval/token"}
 
 
@@ -269,14 +270,24 @@ class Contribution(BaseModel):
 @app.post("/api/group")
 def group_edit(data: Contribution):
     """A capability permits additions only. Neither the host's address nor a checkout ticket leaves this route."""
-    with tx() as c:
-        guest, _ = state(c)
+    with tx(lock_user=False) as c:
+        guest_id = user.get()
         owner = c.execute(
             "select id from users where invite=? and cast(invite_until as integer)>?",
             (digest(data.key), time.time()),
         ).fetchone()
         if not owner:
             raise HTTPException(410, "Link closed or expired.")
+        if isinstance(c, PgTransaction):
+            # Serialize both identities in a stable order, including reciprocal invites.
+            for uid in sorted({guest_id, owner[0]}):
+                c.execute("select pg_advisory_xact_lock(hashtextextended(?,0))", (uid,))
+            if not c.execute(
+                "select 1 from users where id=? and invite=? and cast(invite_until as bigint)>?",
+                (owner[0], digest(data.key), time.time()),
+            ).fetchone():
+                raise HTTPException(410, "Link closed or expired.")
+        guest, _ = state(c)
         token = user.set(owner[0])
         try:
             host, bag = state(c)
@@ -304,7 +315,10 @@ def group_edit(data: Contribution):
             if sum(bag.values()) + data.quantity > 100:
                 raise HTTPException(400, "Group cart limit reached.")
             bag[d.id] = bag.get(d.id, 0) + data.quantity
-            save_cart(c, host, bag)
+            try:
+                save_cart(c, host, bag)
+            except ValueError:
+                raise HTTPException(400, "Outside the host’s cart limits.")
             return dict(added=d.name, quantity=data.quantity)
         finally:
             user.reset(token)

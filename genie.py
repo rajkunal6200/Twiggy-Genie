@@ -60,6 +60,31 @@ async def respond(text, ticket, extra, emit):
         ):
             return await respond(prior["new_text"], None, False, emit)
         saved = None
+    if saved and "choices" in json.loads(saved):
+        prior = json.loads(saved)
+        pick = re.fullmatch(
+            r"(?:(?:choose|pick|option|add) (?:option )?)?([123]|one|two|three|first|second|third)",
+            t,
+        )
+        if affirmative:
+            with tx() as c:
+                c.execute("update users set proposal=? where id=?", (saved, user.get()))
+            return reply("Which option number should I add?")
+        if pick:
+            index = next(
+                i
+                for i, group in enumerate(
+                    ("1 one first", "2 two second", "3 three third")
+                )
+                if pick[1] in group.split()
+            )
+            if prior["until"] < time.time() or index >= len(prior["choices"]):
+                return reply("That option is unavailable. Compare again?")
+            await call("add_to_cart", **prior["choices"][index])
+            return await preview()
+        saved = None
+    if re.match(r"^(choose|pick|option|add) (option )?[123]$", t):
+        return reply("That comparison is no longer active. Compare again?")
     if saved and (
         affirmative
         or t in ("use alternative", "add suggestion", "add it", "order it", "take it")
@@ -119,6 +144,24 @@ async def respond(text, ticket, extra, emit):
     with tx() as c:
         p, _ = state(c)
     opts = {"dish_only": True}
+    compare = bool(re.search(r"\b(compare|shortlist|compare karo)\b", t))
+    if compare:
+        t = re.sub(r"\b(?:compare|shortlist|options?|picks?)\b", " ", t).strip()
+    if basket.get("max_eta") is not None:
+        opts["max_eta"] = basket["max_eta"]
+    familiar = t in ("like my usual", "something like my usual", "similar to my usual")
+    if familiar:
+        try:
+            previous = await call("track_order", usual=True)
+        except Exception:
+            return reply("No compatible history yet. Which dish do you enjoy?")
+        tokens = {
+            word
+            for dish in previous["items"]
+            for word in re.findall("[a-z]+", dish["name"].split(" (")[0].lower())
+        }
+        opts.update(sort_by="taste", taste_terms=sorted(tokens & vocabulary)[:20])
+        t = "recommend"
     if "from " in t:
         r = next(
             (
@@ -136,6 +179,20 @@ async def respond(text, ticket, extra, emit):
         opts["restaurant_id"] = r.id
         t = t.replace(r.name.lower(), "")
     if re.search(
+        r"\b(?:not|don't want|don't eat|do not eat)\s+(?:non[- ]?veg|meat)\b", t
+    ):
+        t = re.sub(
+            r"\b(?:not|don't want|don't eat|do not eat)\s+(?:non[- ]?veg|meat)\b",
+            "vegetarian",
+            t,
+        )
+    if re.search(r"\b(?:can't eat|cannot eat|don't eat|do not eat|intolerant to)\b", t):
+        t = re.sub(
+            r"\b(?:can't eat|cannot eat|don't eat|do not eat|intolerant to)\b",
+            "avoid",
+            t,
+        )
+    if re.search(
         r"\b(vegan|keto|halal|sesame|mustard|celery|lupin|sulphite|onion|garlic)\b", t
     ):
         return reply(
@@ -152,6 +209,10 @@ async def respond(text, ticket, extra, emit):
         )
     if avoid:
         opts["exclude_allergens"] = avoid
+    if re.search(r"\b(fastest|quickest|jaldi)\b", t):
+        opts["sort_by"] = "speed"
+    elif re.search(r"best rated|highest rated|top rated", t):
+        opts["sort_by"] = "rating"
     if "jain" in t:
         opts["diet"] = "jain"
     elif re.search(r"\bveg(etarian)?\b", t) and not re.search(r"non[- ]?veg", t):
@@ -162,13 +223,15 @@ async def respond(text, ticket, extra, emit):
         opts["veg_type"] = "nonveg"
     eta = re.search(r"(\d+)\s*min", t)
     if eta:
-        opts["max_eta"] = int(eta[1])
+        opts["max_eta"] = min(int(eta[1]), opts.get("max_eta", int(eta[1])))
     t = re.sub(r"(?:(?:under|within|in|below)\s+)?\d+\s*min\w*", " ", t)
     cap = re.search(
         r"(?:under|below|within|budget(?: of)?|less than|up to|upto|₹|rs\.?)\s*(?:rs\.?|₹)?\s*(\d+)",
         t,
     ) or re.search(r"(\d+)\s*(?:rupaye|rupees|ke andar|ke neeche)", t)
     maximum = int(cap[1]) if cap else None
+    if basket.get("max_total") is not None:
+        maximum = min(maximum, basket["max_total"]) if cap else basket["max_total"]
     if cap:
         t = t.replace(cap[0], " ")
     rating = re.search(
@@ -197,6 +260,11 @@ async def respond(text, ticket, extra, emit):
                 n = 0
             if n is None or n > 100:
                 return reply("How many servings should I keep?")
+            revised = basket["total"] + (n - old["quantity"]) * old["price"]
+            if maximum is not None and revised > maximum:
+                return reply(
+                    f"That would cost ₹{revised}, above your ₹{maximum} limit. Cart unchanged. How many should I keep?"
+                )
             b = await call(
                 "add_to_cart",
                 mode="set",
@@ -230,7 +298,7 @@ async def respond(text, ticket, extra, emit):
         elif re.search(r"\d+", part) and count(part) == 0:
             return reply("How many servings would you like?")
     descriptive = bool(set(re.findall("[a-z]+", t)) & model.hints.keys())
-    inferred = descriptive and not requests and not swap
+    inferred = (descriptive or compare) and not requests and not swap
     if (
         not requests
         and not inferred
@@ -277,6 +345,15 @@ async def respond(text, ticket, extra, emit):
         )
     if "light" in t:
         opts["max_spice"] = 2
+    if compare and (len(requests) != 1 or swap):
+        return reply("Which single dish or cuisine should I compare?")
+    focus = sorted({hint for word in t.split() for hint in model.hints.get(word, ())})[
+        :20
+    ]
+    if focus:
+        opts.update(sort_by="taste", taste_terms=focus)
+    if familiar:
+        maximum = p.budget
     selected = []
     alternative = False
     for query, cuisine, n in requests:
@@ -287,6 +364,74 @@ async def respond(text, ticket, extra, emit):
         limits = dict(opts)
         if maximum is not None:
             limits["max_price"] = (maximum - balance) // n
+        if compare:
+            ceiling = maximum if maximum is not None else p.budget
+            limits["max_price"] = (ceiling - balance) // n
+            picks, actions, seen = [], [], set()
+            for sort, label in (
+                ("price", "Lowest price"),
+                ("speed", "Fastest"),
+                ("rating", "Top rated"),
+            ):
+                matches = (
+                    await call(
+                        "search_restaurants",
+                        query=query,
+                        cuisine=cuisine,
+                        **{**limits, "sort_by": sort},
+                    )
+                )["restaurants"]
+                if not matches:
+                    break
+                for pos, match in enumerate(matches):
+                    item = match["best_dish"]
+                    if item["id"] in seen:
+                        continue
+                    seen.add(item["id"])
+                    picks.append(
+                        dict(
+                            dish=item,
+                            restaurant=match["name"],
+                            quantity=n,
+                            label=label if not pos else "Another option",
+                            total=balance + n * item["price"],
+                        )
+                    )
+                    actions.append(
+                        dict(
+                            dish_id=item["id"],
+                            quantity=n,
+                            expected_cart=expected,
+                            exclude_allergens=avoid,
+                            diet=opts.get("diet"),
+                            max_total=maximum,
+                            max_eta=opts.get("max_eta"),
+                        )
+                    )
+                    break
+            if not picks:
+                return reply(f"No matches within ₹{ceiling}. What should I change?")
+            names = [x["dish"]["name"].split(" (")[0].lower() for x in picks]
+            choice = (
+                await model.rank(original, names, emit)
+                if len(picks) > 1 and descriptive
+                else ""
+            )
+            if choice:
+                picks[names.index(choice)]["recommended"] = True
+            with tx() as c:
+                c.execute(
+                    "update users set proposal=? where id=?",
+                    (
+                        json.dumps(dict(choices=actions, until=time.time() + 300)),
+                        user.get(),
+                    ),
+                )
+            return reply(
+                f"Within ₹{ceiling} in {p.city}. Choose a number to review your cart.",
+                "compare",
+                choices=picks,
+            )
         found = (
             await call("search_restaurants", query=query, cuisine=cuisine, **limits)
         )["restaurants"]
@@ -310,10 +455,10 @@ async def respond(text, ticket, extra, emit):
             ]
             if not found and similar:
                 found = (await call("search_restaurants", **limits))["restaurants"]
-            if not found and maximum is not None:
+            if not found and cap and basket.get("max_total") is None:
                 wider = (await call("search_restaurants", **opts))["restaurants"]
                 if wider:
-                    minimum = balance + n * wider[0]["best_dish"]["price"]
+                    minimum = balance + n * min(x["best_dish"]["price"] for x in wider)
                     if minimum > maximum:
                         data = dict(
                             revision=minimum,
@@ -351,19 +496,50 @@ async def respond(text, ticket, extra, emit):
                         d,
                     )
                     break
-        if len(requests) == 1 and not swap and (descriptive or alternative or t.startswith(("recommend", "suggest"))):
+        if familiar:
+            previous_ids = {x["id"] for x in previous["items"]}
+            related = [
+                m["best_dish"]
+                for m in found
+                if m["best_dish"]["id"] not in previous_ids
+                and set(opts["taste_terms"])
+                & set(m["best_dish"]["name"].lower().split())
+            ]
+            if not related:
+                return reply(
+                    "No similar dish within your budget. What else sounds good?"
+                )
+            names = [x["name"].split(" (")[0].lower() for x in related[:4]]
+            choice = (
+                await model.rank(" ".join(opts["taste_terms"]), names, emit)
+                if len(names) > 1
+                else ""
+            )
+            d = related[names.index(choice)] if choice in names else related[0]
+        elif (
+            len(requests) == 1
+            and not swap
+            and (descriptive or alternative or t.startswith(("recommend", "suggest")))
+        ):
             # Never exceed the cheapest eligible total when already above budget.
             ceiling = max(p.budget, balance + n * d["price"])
             eligible = {}
             for match in found:
                 candidate = match["best_dish"]
                 if balance + n * candidate["price"] <= ceiling:
-                    eligible.setdefault(candidate["name"].split(" (")[0].lower(), candidate)
+                    eligible.setdefault(
+                        candidate["name"].split(" (")[0].lower(), candidate
+                    )
             words = set(t.split())
+
             def relevance(name):
-                return sum(any(w in name.split() for w in model.hints.get(word, ())) for word in words)
+                return sum(
+                    any(w in name.split() for w in model.hints.get(word, ()))
+                    for word in words
+                )
+
             names = sorted(eligible, key=relevance, reverse=True)[:4]
-            if len(names)>1:
+            if len(names) > 1:
                 choice = await model.rank(t, names, emit)
                 d = eligible.get(choice, eligible[names[0]])
         selected.append((d, n))
@@ -400,6 +576,8 @@ async def respond(text, ticket, extra, emit):
             if alternative
             else "Suggestion: "
         )
+        if familiar:
+            reason = f"Based on your usual {previous['items'][0]['name']} basket, try "
         warning = (
             " This total needs two confirmations."
             if balance > 2000 or balance > p.budget
