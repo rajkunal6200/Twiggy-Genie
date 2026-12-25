@@ -10,6 +10,8 @@ Remote MCP URL is `https://twiggy-genie-kunal.onrender.com/mcp`. POST the sample
 
 ## Try these flows
  
+- In Explore menus, type a dish or tap a quick filter. Sort by fastest delivery, top dish rating or price. Tap the dish name for details or use Full menu to see the kitchen’s profile-compatible dishes.
+ 
 - Open a featured dish to check its allergens, adjust the quantity and review the itemised bill. Food images are illustrative. The dataset determines prices, availability and dietary flags.
 
 - Start with a fresh Bengaluru cart. “Order a dosa and a paneer butter masala under ₹500” prepares a two-item preview. “Remove dosa” edits only that line. “Do dosa aur ek idli 850 ke andar” shows quantity parsing in Hinglish.
@@ -68,13 +70,13 @@ python smoke.py http://127.0.0.1:8000
 python evals.py http://127.0.0.1:8000
 ```
 
-The unit suite passed 19 tests. The official Streamable HTTP client initialized, inspected typed schemas and exercised all eight tools. Chromium checks at 1340×850 and 390×844 covered guest ordering, quantity edits, confirmation, browsing and cart updates. To repeat those browser checks install Playwright separately with `pip install playwright`, run `python -m playwright install chromium`, then `python browser_check.py`.
+The unit suite passed 19 tests. The official Streamable HTTP client initialized, inspected typed schemas and exercised all eight tools. Chromium checks at 1340×850 and 390×844 covered guest ordering, quantity edits, confirmation, browsing and cart updates. Additional checks at widths of 360, 768 and 1440 pixels cover delayed searches, sorting, dish details and rapid cart edits. To repeat those browser checks install Playwright separately with `pip install playwright`, run `python -m playwright install chromium`, then `python browser_check.py`.
 
 Local HTTP run with SQLite and deterministic fallback ranking on the supplied 40 cases (including repeated prompts with different profiles), recorded in eval-results.txt:
 
 | Tasks passed | Detected violations | Mean tool calls | Mean latency | Model cost |
 | --- | --- | --- | --- | --- |
-| 35/40 (87.5%) | 0 | 4.675 | 428.075 ms | $0 |
+| 35/40 (87.5%) | 0 | 4.675 | 31.5 ms | $0 |
 
 Latency includes chat streaming, inspection of the cart and any confirmation turns, excluding token creation. Calls count agent trace events, excluding the evaluator's inspection. The parser runs locally. Cost excludes hosting and compute. Checks cover profile/catalogue compatibility, listed allergens, budget caps, early placement, selected dish and quantity constraints, clarification, refusal and confirmation outcomes. These results do not predict hidden scores. The injection case is a name mismatch, so test_app.py separately probes the actual R007 record.
 

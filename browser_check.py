@@ -53,3 +53,50 @@ with sync_playwright() as a:
     host.click("text=Find a weather pick")
     host.wait_for_selector('#log :text("Rainy")')
     print("Group and weather passed")
+
+    for width in (360, 768, 1440):
+        page = b.new_page(viewport={"width": width, "height": 880})
+        page.set_default_timeout(6000)
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.goto(host.url)
+        page.click("#menuTab")
+        page.wait_for_selector("#results .dishName")
+        page.evaluate("""() => {
+            const original = window.fetch;
+            window.fetch = async (...args) => {
+              const res = await original(...args);
+              if (args[0].endsWith('search_restaurants') &&
+                  JSON.parse(args[1].body).query === 'Paneer')
+                await new Promise(resolve => setTimeout(resolve, 650));
+              return res;
+            };
+        }""")
+        page.click('#quickFilters button:text-is("Paneer")')
+        page.click('#quickFilters button:text-is("Dosa")')
+        page.wait_for_selector('#results .dishName:text("Dosa")')
+        page.wait_for_timeout(800)
+        assert all("dosa" in n.lower() for n in page.locator(".dishName").all_text_contents())
+        page.select_option("#sort", "speed")
+        page.wait_for_selector('#results:not([aria-busy]) .dishName')
+        times = page.locator("#results .dishCopy small").evaluate_all(
+            r"els => els.map(e => Number(e.textContent.match(/(\d+) min/)[1]))"
+        )
+        assert times == sorted(times)
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        page.locator("#results .dishName").first.click()
+        page.click('#dishView button:text("Close")')
+        page.locator("#results button.outline").first.click()
+        page.wait_for_selector(".menuTitle")
+        page.click("#summary button")
+        page.locator("#results .accent").first.click()
+        page.wait_for_function("document.querySelector('#count').textContent==='1 item'")
+        page.evaluate("""() => {
+            const plus = document.querySelector('#lines .qty button:last-child');
+            plus.click(); plus.click(); plus.click();
+        }""")
+        page.wait_for_function("document.querySelector('#count').textContent==='4 items'")
+        page.reload()
+        page.wait_for_function("document.querySelector('#count').textContent==='4 items'")
+        assert not errors, errors
+        print("Search race, sorting, details and fast cart edits passed", width)

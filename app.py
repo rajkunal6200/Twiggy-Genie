@@ -39,6 +39,14 @@ assets = {"chilli.webp", "genie.webp", "paneer.webp", "dishes.webp"}
 public = {"/", "/api/signup", "/api/login", "/api/eval/token"}
 
 
+def session_owner(token):
+    with tx(lock_user=False) as c:
+        return c.execute(
+            "select uid from sessions where hash=? and expires>?",
+            (digest(token), time.time()),
+        ).fetchone()
+
+
 class Auth:
     def __init__(self, app):
         self.app = app
@@ -58,12 +66,8 @@ class Auth:
         if scope["path"] in public or scope["path"] in {"/" + a for a in assets}:
             return await self.app(scope, receive, send)
         auth = req.headers.get("authorization", "")
-        with tx() as c:
-            row = c.execute(
-                "select uid from sessions where hash=? and expires>?",
-                (digest(auth[7:]), time.time()),
-            ).fetchone()
-        if not row or auth[:7].lower() != "bearer ":
+        row = await asyncio.to_thread(session_owner, auth[7:]) if auth[:7].lower() == "bearer " else None
+        if not row:
             return await JSONResponse(
                 {"detail": "Sign in again"}, 401, headers={"WWW-Authenticate": "Bearer"}
             )(scope, receive, send)
@@ -213,9 +217,8 @@ async def chat(turn: Turn):
                 result = task.result()
             except Exception as e:
                 result = dict(kind="error", message=str(e), trace=[])
-            for word in result["message"].split():
-                yield json.dumps(dict(delta=word + " ")) + "\n"
-                await asyncio.sleep(0.012)
+            # Stream tool progress immediately, then deliver the completed message.
+            yield json.dumps(dict(delta=result["message"])) + "\n"
             yield json.dumps(result) + "\n"
         finally:
             task.cancel()

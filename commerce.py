@@ -1,4 +1,6 @@
 import csv, math, os, sqlite3, time, secrets, hashlib, json
+from functools import wraps
+from starlette.concurrency import run_in_threadpool
 from contextlib import contextmanager
 from contextvars import ContextVar
 from typing import Literal, Annotated
@@ -214,11 +216,11 @@ def restrictions(c):
 
 
 def state(c):
-    p, b = c.execute(
-        "select profile,cart from users where id=?", (user.get(),)
+    p, b, limits = c.execute(
+        "select profile,cart,rules from users where id=?", (user.get(),)
     ).fetchone()
     profile = Profile.model_validate_json(p)
-    rules = restrictions(c)
+    rules = json.loads(limits or "{}")
     profile.allergens.extend(rules.get("exclude_allergens", []))
     diet = rules.get("diet")
     if diet and ["jain", "veg", "eggetarian", "nonveg"].index(diet) < [
@@ -302,7 +304,17 @@ mcp = FastMCP(
 )
 
 
-@mcp.tool()
+def commerce_tool(fn):
+    """Keep synchronous database work off the HTTP and MCP event loop."""
+    @wraps(fn)
+    async def dispatch(*args, **kwargs):
+        return await run_in_threadpool(fn, *args, **kwargs)
+
+    mcp.tool()(dispatch)
+    return fn
+
+
+@commerce_tool
 def search_restaurants(
     query: str = "",
     cuisine: str = "",
@@ -383,7 +395,7 @@ def search_restaurants(
     )
 
 
-@mcp.tool()
+@commerce_tool
 def get_menu(restaurant_id: str) -> Menu:
     """Profile-compatible menu. Check is_open before shopping."""
     with tx() as c:
@@ -424,7 +436,7 @@ def save_cart(c, p, b):
     return result
 
 
-@mcp.tool()
+@commerce_tool
 def add_to_cart(
     dish_id: str,
     quantity: Annotated[int, Field(ge=0, le=100)] = 1,
@@ -480,14 +492,14 @@ def add_to_cart(
         return save_cart(c, p, b)
 
 
-@mcp.tool()
+@commerce_tool
 def view_cart() -> Cart:
     """Show current items, delivery estimate and budget warnings."""
     with tx() as c:
         return checked_cart(c, *state(c))
 
 
-@mcp.tool()
+@commerce_tool
 def preview_order() -> Preview:
     """Show this quote to the user. Ask for yes. Valid for five minutes."""
     with tx() as c:
@@ -540,7 +552,7 @@ class Checkout(BaseModel):
     challenge: Challenge | None = None
 
 
-@mcp.tool()
+@commerce_tool
 def place_order(confirmation_id: str, confirm_extra: bool = False) -> Checkout:
     """Only after yes. If challenged, ask again and retry with the same ID and confirm_extra=true."""
     with tx() as c:
@@ -575,7 +587,7 @@ def place_order(confirmation_id: str, confirm_extra: bool = False) -> Checkout:
         return Checkout(status="PLACED", order_id=oid, order=read_order(c, oid))
 
 
-@mcp.tool()
+@commerce_tool
 def track_order(order_id: str | None = None, usual: bool = False) -> Order:
     """Track a specific or latest order."""
     with tx() as c:
@@ -604,7 +616,7 @@ def track_order(order_id: str | None = None, usual: bool = False) -> Order:
         return read_order(c, order_id)
 
 
-@mcp.tool()
+@commerce_tool
 def cancel_order(order_id: str) -> Order:
     """Cancel before preparation starts."""
     with tx() as c:

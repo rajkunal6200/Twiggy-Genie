@@ -1178,6 +1178,29 @@
       .matchItem .thumb{display:none}
       .matchItem button{width:100%}
     }
+    .filters, .resultHead {display:flex; align-items:center; gap:8px; margin:14px 0}
+    .filters {overflow:auto; scrollbar-width:thin; padding-bottom:4px}
+    .filters button {white-space:nowrap; border:1px solid #ebded5; padding:9px 14px}
+    .filters button[aria-pressed=true] {background:#480936;color:white;border-color:#480936}
+    .resultHead {justify-content:space-between}
+    .resultHead select {width:auto; padding:8px; font-size:13px}
+    #results {display:grid; grid-template-columns:repeat(auto-fit,minmax(min(330px,100%),1fr)); gap:14px}
+    #results > .item {border:1px solid #efe4db; border-radius:20px; padding:15px; background:linear-gradient(#fff7f0,white 60%); box-shadow:0 4px 12px #48123506}
+    #results .item small {margin-bottom:2px}
+    #results .thumb {width:72px;height:78px}
+    #results button {flex-shrink:0}
+    #results .dishCopy button.dishName {padding:0; text-align:left; background:transparent; color:inherit; font-size:15px; line-height:1.3}
+    #results .dishName:hover {text-decoration:underline}
+    #results .dishCopy .row {margin-top:7px}
+    #results[aria-busy=true] {opacity:.65}
+    #results .accent {background:#fff1e7;color:#a73108;border:1px solid #ffc8aa; padding:8px 15px}
+    #results .accent:hover {background:#bd3507;color:white}
+    #results .menuTitle {grid-column:1/-1}
+    #compose[aria-busy=true] button {opacity:.55;cursor:progress}
+    #loading {padding:12px;text-align:center;background:#fff3df;color:#542036;border-radius:12px;margin:10px 0}
+    #loading button {margin-left:8px}
+    @media(max-width:450px){#results > .item {padding:12px} #results .thumb{width:58px;height:68px}}
+    @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
   </style>
   <header>
     <nav>
@@ -1307,7 +1330,7 @@
           <input
             placeholder="Dish, restaurant or cuisine"
             aria-label="Search menus"
-            id="query"
+            id="query" type="search" autocomplete="off"
           /><button class="primary">Search</button>
         </form>
         <div class="row">
@@ -1330,6 +1353,15 @@
               <option>4.5</option>
             </select></label
           >
+        </div>
+        <div class="filters" id="quickFilters" aria-label="Quick filters"></div>
+        <div class="resultHead">
+          <small id="summary" role="status"></small>
+          <select id="sort" aria-label="Sort dishes">
+            <option value="price">Lowest price</option>
+            <option value="speed">Fastest</option>
+            <option value="rating">Top dishes</option>
+          </select>
         </div>
         <div id="results"></div>
       </div>
@@ -1518,7 +1550,9 @@
         body: body ? JSON.stringify(body) : undefined,
       });
       if (!r.ok) {
-        let d = (await r.json()).detail;
+        let d = (await r.json().catch(() => ({}))).detail;
+        if (r.status === 401) throw Object.assign(Error(d || "Session expired. Reload to sign in."), {status:401});
+        if (r.status >= 500) throw Error("Service unavailable. Please try again.");
         throw Error(
           typeof d === "string"
             ? d
@@ -1642,7 +1676,10 @@
       }
     };
     async function refresh() {
-      basket = await tool("view_cart");
+      drawCart(await tool("view_cart"));
+    }
+    function drawCart(cart) {
+      basket = cart;
       let a = el("lines"),
         b = el("totals"),
         n = basket.items.reduce((s, d) => s + d.quantity, 0);
@@ -1661,9 +1698,9 @@
           row = node("div", "", "row spread"),
           q = node("div", "", "row qty");
         q.append(
-          btn("−", () => change(d, d.quantity - 1)),
+          btn("−", () => change(d, -1)),
           node("b", d.quantity),
-          btn("+", () => change(d, d.quantity + 1)),
+          btn("+", () => change(d, 1)),
         );
         row.append(q, node("strong", "₹" + d.price * d.quantity));
         let info = node("div", "", "dishCopy");
@@ -1691,23 +1728,33 @@
         btn("Clear cart", clearCart, "wide"),
       );
     }
-    async function change(d, n, amount = 1) {
-      if (busy) return;
-      try {
-        await tool("add_to_cart", {
-          dish_id: d.id,
-          quantity: n ?? amount,
-          mode: n == null ? "add" : "set",
-        });
-        ticket = null;
-        document.querySelectorAll(".decision").forEach((e) => e.remove());
-        extra = false;
-        await refresh();
-        if (n == null && arguments.length < 3) notice("Added " + d.name);
-        return true;
-      } catch (e) {
-        notice(e.message);
-      }
+    let edits = Promise.resolve(), pending = 0;
+    function change(d, delta, amount = 1) {
+      if (busy) return notice("Please wait for Genie to finish.");
+      pending++;
+      edits = edits.then(async () => {
+        const setting = delta != null;
+        const current = basket.items.find(x => x.id === d.id)?.quantity || 0;
+        if (setting && !current) return;
+        try {
+          const updated = await tool("add_to_cart", {
+            dish_id: d.id,
+            quantity: setting ? current + delta : amount,
+            mode: setting ? "set" : "add",
+            ...(setting && {expected_cart:Object.fromEntries(basket.items.map(x => [x.id,x.quantity]))}),
+          });
+          ticket = null;
+          extra = false;
+          document.querySelectorAll(".decision").forEach(e => e.remove());
+          drawCart(updated);
+          if (delta === undefined) notice("Added " + d.name + " · Cart ₹" + updated.total);
+          return true;
+        } catch (e) {
+          notice(e.message);
+          await refresh().catch(() => notice("Check your connection and reload to verify your cart."));
+        }
+      }).finally(() => pending--);
+      return edits;
     }
     function inspectDish(d, restaurant) {
       const view = node("dialog"),
@@ -1814,42 +1861,65 @@
         (d.allergens.join(", ") || "No listed allergens")
       );
     }
-    function dishRow(d) {
+    function dishRow(d, restaurant) {
       let row = node("div", "", "item"),
         top = node("div", "", "row spread");
       top.append(
-        node("b", d.name + " · ₹" + d.price),
+        node("strong", "₹" + d.price + " · ★ " + d.rating.toFixed(1)),
         btn("+ Add", () => change(d), "accent"),
       );
       row.classList.add("row");
       let copy = node("div", "", "dishCopy");
-      copy.append(top, node("small", details(d)));
+      copy.append(btn(d.name, () => inspectDish(d, restaurant), "dishName"), node("small", details(d)), top);
       row.append(photo(d, true), copy);
       return row;
     }
+    let revision = 0, debounce;
+    const summary = el("summary");
+    for (const name of ["Reset", "Dosa", "Paneer", "Biryani", "South Indian", "Chinese", "Desserts", "Healthy", "Street Food"]) {
+      el("quickFilters").append(btn(name, () => {
+        if (name === "Reset") {
+          el("price").value = el("eta").value = "";
+          el("rating").value = "0";
+          el("sort").value = "price";
+        }
+        el("query").value = name === "Reset" ? "" : name;
+        search();
+      }));
+    }
+    function scheduleSearch() {
+      revision++;
+      clearTimeout(debounce);
+      debounce = setTimeout(search, 250);
+    }
     async function search() {
+      clearTimeout(debounce);
+      const id = ++revision;
+      el("sort").disabled = false;
       let q = val("query").trim(),
         cuisine =
           /^(north indian|south indian|healthy|desserts?|chinese|seafood|street food)$/i.test(
             q,
           ),
         root = el("results");
-      root.textContent = "Finding kitchens…";
+      summary.textContent = "Finding kitchens…";
+      root.setAttribute("aria-busy","true");
+      for (const chip of el("quickFilters").children)
+        chip.setAttribute("aria-pressed",chip.textContent.toLowerCase() === q.toLowerCase());
       try {
         let args = {
           query: cuisine ? "" : q,
+          dish_only: /^(dosa|paneer|biryani)$/i.test(q),
           cuisine: cuisine ? q : "",
           max_price: +val("price") || null,
           max_eta: +val("eta") || null,
           min_rating: +val("rating"),
+          sort_by: val("sort"),
         };
         let r = await tool("search_restaurants", args);
-        root.replaceChildren(
-          node(
-            "small",
-            r.restaurants.length + " kitchens · " + p.city + " · " + p.diet,
-          ),
-        );
+        if (id !== revision) return;
+        root.replaceChildren();
+        summary.textContent = r.restaurants.length + " kitchens · " + p.city + " · " + p.diet;
         if (!r.restaurants.length)
           root.append(
             node(
@@ -1865,33 +1935,45 @@
             btn(
               "Full menu →",
               async () => {
-                let m = await tool("get_menu", { restaurant_id: x.id });
-                root.replaceChildren(
-                  btn("← Results", search),
-                  node("h2", x.name),
-                  node(
-                    "small",
-                    "Full profile-compatible menu · search limits cleared",
-                  ),
-                );
-                m.dishes.forEach((d) => root.append(dishRow(d)));
-                window.scrollTo(0, 0);
+                clearTimeout(debounce);
+                const visit = ++revision;
+                summary.textContent = "Opening menu…";
+                try {
+                  let m = await tool("get_menu", { restaurant_id: x.id });
+                  if (visit !== revision) return;
+                  const title = node("div","","menuTitle");
+                  title.append(node("h2", x.name),node("small","Full profile-compatible menu · search limits cleared"));
+                  root.replaceChildren(title);
+                  summary.replaceChildren(btn("← Results", search));
+                  el("sort").disabled = true;
+                  m.dishes.forEach(d => root.append(dishRow(d, x.name)));
+                  window.scrollTo(0, 0);
+                } catch(e) {
+                  if (visit === revision) summary.textContent = e.message;
+                } finally {
+                  if (visit === revision) root.removeAttribute("aria-busy");
+                }
               },
               "outline",
             ),
           );
-          box.append(head, node("small", x.cuisine), dishRow(x.best_dish));
+          box.append(head, node("small", x.cuisine), dishRow(x.best_dish, x.name));
           root.append(box);
         }
       } catch (e) {
-        root.textContent = e.message;
+        if (id !== revision) return;
+        summary.textContent = e.message;
+        root.replaceChildren(btn("Try again",search));
+      } finally {
+        if (id === revision) root.removeAttribute("aria-busy");
       }
     }
     el("search").onsubmit = (e) => {
       e.preventDefault();
       search();
     };
-    for (let id of ["rating", "price", "eta"]) el(id).onchange = search;
+    for (let id of ["rating", "sort"]) el(id).onchange = search;
+    for (let id of ["query", "price", "eta"]) el(id).oninput = scheduleSearch;
     function append(e) {
       el("log").append(e);
       el("chat").scrollTop = el("chat").scrollHeight;
@@ -1910,11 +1992,7 @@
       watcher?.abort();
       document.querySelectorAll(".cancel").forEach((b) => b.remove());
       watcher = new AbortController();
-      let r = await fetch("/api/events/" + o.order_id, {
-        headers: { Authorization: "Bearer " + token },
-        signal: watcher.signal,
-      });
-      if (!r.ok) return;
+      const signal = watcher.signal;
       const box = append(node("div", "", "bubble statusBox"));
       const stages = [
         "PLACED",
@@ -1923,7 +2001,9 @@
         "OUT_FOR_DELIVERY",
         "DELIVERED",
       ];
-      await stream(r, (x) => {
+      let finished = false;
+      function renderStatus(x) {
+        finished = ["CANCELLED","DELIVERED"].includes(x.status);
         box.replaceChildren(
           node("strong", x.status.replaceAll("_", " ") + " · ₹" + x.total),
         );
@@ -1946,15 +2026,36 @@
           box.append(
             btn("Cancel order", () => ask("cancel order"), "outline cancel"),
           );
-      });
+      }
+      renderStatus(o);
+      for (let attempt = 0; !finished && !signal.aborted; attempt++) {
+        try {
+          const r = await fetch("/api/events/" + o.order_id, {
+            headers: { Authorization: "Bearer " + token }, signal,
+          });
+          if (!r.ok) throw Error("Tracking unavailable");
+          await stream(r, renderStatus);
+        } catch(e) {
+          if (signal.aborted) return;
+        }
+        if (finished || signal.aborted) return;
+        if (attempt >= 3) {
+          box.append(btn("Retry tracking", () => follow(o), "outline cancel"));
+          return;
+        }
+        await new Promise(resolve => setTimeout(resolve, 1000 * 2 ** attempt));
+      }
     }
     async function ask(text, speak = false) {
-      if (busy || !text.trim()) return;
+      if (!text.trim()) return;
+      if (busy) return notice("Please wait for the current request.");
       busy = true;
+      await edits;
       el("picks").hidden = true;
       document.querySelectorAll(".decision").forEach((e) => e.remove());
       tab(false);
       el("text").value = "";
+      el("compose").setAttribute("aria-busy","true");
       append(node("div", text, "bubble mine"));
       let trace = append(node("div", "", "trace")),
         box = append(node("div", "", "bubble")),
@@ -1978,9 +2079,11 @@
           }
           el("chat").scrollTop = el("chat").scrollHeight;
         });
+        if (!result) throw Error("Connection interrupted. Check your cart and latest order before retrying.");
         ticket = result.preview?.confirmation_id || result.ticket || null;
         extra = result.kind === "challenge";
-        await refresh();
+        if (result.preview) drawCart(result.preview);
+        else await refresh().catch(() => notice("Cart refresh failed. Reload before editing."));
         if (result.choices) {
           const list = node("div", "", "matchList");
           result.choices.forEach((choice,i) => {
@@ -2043,6 +2146,7 @@
         box.textContent = e.message;
       } finally {
         busy = false;
+        el("compose").removeAttribute("aria-busy");
         el("chat").scrollTop = el("chat").scrollHeight;
       }
     }
@@ -2099,16 +2203,18 @@
         );
         clearInterval(groupPoll);
         groupPoll = setInterval(async () => {
-          if (busy || document.hidden) return;
+          if (busy || pending || document.hidden) return;
+          const version = edits;
           try {
             let updated = await tool("view_cart");
+            if (version !== edits || busy || !input.isConnected) return;
             if (
               JSON.stringify(updated.items) !== JSON.stringify(basket.items)
             ) {
               ticket = null;
               extra = false;
               document.querySelectorAll(".decision").forEach((e) => e.remove());
-              await refresh();
+              drawCart(updated);
               notice("Group cart changed. Review before ordering.");
             }
           } catch {
@@ -2138,22 +2244,30 @@
         !confirm("Clear all items, meal restrictions and group links?")
       )
         return;
-      await api("clear", {});
-      ticket = null;
-      extra = false;
-      endSharing();
-      document.querySelectorAll(".decision").forEach((e) => e.remove());
-      await refresh();
+      busy = true;
+      try {
+        await edits;
+        await api("clear", {});
+        ticket = null;
+        extra = false;
+        endSharing();
+        document.querySelectorAll(".decision").forEach((e) => e.remove());
+        await refresh();
+      } catch(e) { notice(e.message); }
+      finally { busy = false; }
     }
     function joinGroup(key) {
       const modal = el("groupDialog"),
         searchBox = el("groupSearch"),
         results = el("groupChoices");
       modal.showModal();
+      let lookupId = 0;
       async function lookup() {
+        const current = ++lookupId;
         results.textContent = "Checking menu…";
         try {
           const data = await api("group", { key, query: searchBox.value });
+          if (current !== lookupId) return;
           results.replaceChildren(
             node(
               "small",
@@ -2195,7 +2309,7 @@
             results.append(box);
           }
         } catch (e) {
-          results.textContent = e.message;
+          if (current === lookupId) results.textContent = e.message;
         }
       }
       el("groupForm").onsubmit = (e) => {
@@ -2279,7 +2393,7 @@
           });
           let d = found.restaurants[0]?.best_dish;
           if (d) {
-            box.append(dishRow(d));
+            box.append(dishRow(d, found.restaurants[0].name));
             return;
           }
         }
@@ -2325,7 +2439,8 @@
       if (token)
         try {
           p = await api("profile");
-        } catch {
+        } catch (e) {
+          if (e.status !== 401) throw e;
           token = "";
         }
       if (!token) {
@@ -2393,13 +2508,11 @@
         chip.insertAdjacentHTML("afterbegin", svg);
         el("ideas").append(chip);
       }
-      await refresh();
+      const [, matches] = await Promise.all([refresh(), tool("search_restaurants", {max_price:p.budget})]);
       const picks = el("picks"),
         cards = node("div");
       cards.id = "cards";
-      const options = (
-        await tool("search_restaurants", { max_price: p.budget })
-      ).restaurants;
+      const options = matches.restaurants;
       const pattern = {
         Breakfast: /dosa|idli|upma|paratha|vada/i,
         Lunch: /thali|rice|biryani|dal/i,
@@ -2479,6 +2592,21 @@
           ),
         );
     }
-    boot().catch((e) => notice(e.message));
+    const loading = node("div", "Getting your menu ready…");
+    loading.id = "loading";
+    loading.setAttribute("role","status");
+    el("landing").before(loading);
+    const workspace = el("landing").parentElement;
+    workspace.inert = el("side").inert = true;
+    document.querySelector("header").inert = true;
+    boot().then(() => {
+      workspace.inert = el("side").inert = document.querySelector("header").inert = false;
+      loading.remove();
+    }).catch(e => {
+      workspace.inert = false;
+      el("landing").inert = true;
+      loading.textContent = e.message;
+      loading.append(btn("Retry", () => location.reload()));
+    });
   </script>
 </html>
