@@ -4,9 +4,9 @@ India AI Open · Round 2 · AI Engineer Build
 
 A simulated food ordering service for MCP clients and a responsive web chat. Python 3.12, FastAPI, the official Python MCP SDK, PostgreSQL or SQLite, SmolLM2 and browser APIs. No model account, real payments or external database required.
 
-[Open the live app](https://twiggy-genie-kunal.onrender.com) · [Repository](https://github.com/rajkunal6200/Twiggy-Genie)
+[Open the live app](https://twiggy-genie-phi-gules.vercel.app) · [Repository](https://github.com/rajkunal6200/Twiggy-Genie)
 
-Remote MCP URL is `https://twiggy-genie-kunal.onrender.com/mcp`. POST the sample profile below to `https://twiggy-genie-kunal.onrender.com/api/eval/token` for a fresh test identity. Allow time for the free service to wake up.
+Remote MCP URL is `https://twiggy-genie-phi-gules.vercel.app/mcp`. POST the sample profile below to `https://twiggy-genie-phi-gules.vercel.app/api/eval/token` for a fresh test identity. Allow time for the free service to wake up.
 
 ## Voice, mood and accessibility
 
@@ -103,9 +103,9 @@ Set DATABASE_URL in the service's private environment to a dedicated PostgreSQL 
 
 Run `python restart_check.py` with a disposable DATABASE_URL. A local PostgreSQL 16 run passed signup, duplicate rejection, order placement and cart edit, then verified login, session, profile, cart, tracking and spent-ticket rejection after restarting the application. Unset DATABASE_URL when running the SQLite unit tests. The headline score uses the original requests. The additional price-revision test covers a separate opt-in, never a retroactive pass.
 
-## Vercel deployment option
+## Vercel production deployment
 
-Import this repository on a personal Hobby account as a Python FastAPI project. Use the root app.py entrypoint, with no frontend build command. Set DATABASE_URL privately to a dedicated TLS PostgreSQL connection, preferably a pooled endpoint. Vercel startup refuses local SQLite because instances cannot share its state. Use a separate test database to validate a new deployment. No credentials are included. Leave TWIGGY_MODEL unset on this target. The lightweight planner remains active. Verify login, preview, MCP smoke and streaming on the public deployment before changing the submission URL. Existing browser sessions are origin-specific. Sign in again on the new host.
+Import this repository on a personal Hobby account as a Python FastAPI project. Use the root app.py entrypoint, with no frontend build command. Set DATABASE_URL privately to a dedicated TLS PostgreSQL connection, preferably a pooled endpoint. Vercel startup refuses local SQLite because instances cannot share its state. Use a separate test database to validate a new deployment. No credentials are included. Leave TWIGGY_MODEL unset on this target. The lightweight planner remains active. The production function targets Singapore near the Neon database. Verify login, preview, MCP smoke and streaming on the public deployment before changing the submission URL. Existing browser sessions are origin-specific. Sign in again on the new host.
 
 ## Load test
 
