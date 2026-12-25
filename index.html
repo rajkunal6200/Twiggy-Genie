@@ -1201,7 +1201,33 @@
     #loading button {margin-left:8px}
     @media(max-width:450px){#results > .item {padding:12px} #results .thumb{width:58px;height:68px}}
     @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+    .srOnly,.skip:not(:focus){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+    .skip:focus{position:fixed;z-index:999;top:4px;left:4px;background:white;padding:12px}
+    :focus-visible{outline:3px solid #1262cf!important;outline-offset:3px}
+    .moodTop{display:flex;justify-content:space-between;align-items:center;margin:17px 0 10px}
+    .voiceOpen{border:1px solid #d9c6d8;color:#500c43;background:white;display:flex;gap:6px;align-items:center;padding:9px 12px}
+    #moods{display:grid;grid-template-columns:repeat(4,1fr);gap:9px}
+    #moods button{border-radius:16px;text-align:left;padding:13px;background:#fff0d5;color:#6a3501;line-height:1.35}
+    #moods button:nth-child(2){background:#e2f4e7;color:#15462e}
+    #moods button:nth-child(3){background:#ffe6ee;color:#802045}
+    #moods button:nth-child(4){background:#e6ecff;color:#223b75}
+    #moods button:hover{box-shadow:inset 0 0 0 2px currentColor}
+    #moods small{color:inherit;font-weight:500;font-size:12px;margin-top:4px}
+    #audioPanel{max-width:min(460px,94vw);max-height:92dvh;overflow:auto}
+    #audioPanel select{max-width:100%;margin-bottom:6px}
+    #audioPanel input{width:20px;height:20px;accent-color:#510932}
+    #audioPanel .row{flex-wrap:wrap}
+    #audioPanel label{display:block;margin:8px 0}
+    #audioPanel button,.voiceOpen{min-height:44px}
+    body.contrast{--ink:#090909;--soft:#171717;--red:#9a2600;background:white;font-size:18px}
+    body.contrast :is(button,select,input){border:2px solid currentColor;font-size:16px}
+    body.contrast small{font-size:15px}
+    body.contrast :focus-visible{outline:4px solid #005cdc!important}
+    @media(max-width:650px){#moods{grid-template-columns:1fr 1fr}#moods button{padding:10px}.moodTop{font-size:14px}.voiceOpen{font-size:13px}#talk>.row{flex-wrap:wrap}}
   </style>
+  <button class="skip" onclick="document.getElementById('audioPanel').showModal()">Voice and accessibility settings</button>
+  <button class="skip" onclick="home();document.getElementById('text').focus()">Skip to ordering</button>
+  <div id="announcer" class="srOnly" role="status" aria-atomic="true"></div>
   <header>
     <nav>
       <button class="brand" onclick="home()" aria-label="Twiggy Genie home">
@@ -1277,7 +1303,7 @@
                 aria-label="Message Genie"
                 maxlength="500"
                 required
-              /><button type="button" id="mic" aria-label="Speak" title="Speak">
+              /><button type="button" id="mic" aria-pressed="false" aria-keyshortcuts="Alt+M" aria-label="Speak" title="Speak">
                 <svg
                   width="19"
                   height="22"
@@ -1297,6 +1323,13 @@
           </div>
         </div>
         <div id="ideas" class="prompts"></div>
+        <div class="moodTop"><strong>What’s your mood?</strong><button type="button" class="voiceOpen" onclick="document.getElementById('audioPanel').showModal()" aria-keyshortcuts="Alt+V"><svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 10v4m4-9v14m5-17v20m5-16v12m4-8v4"/></svg>Voice &amp; access</button></div>
+        <div id="moods">
+          <button onclick="ask('Suggest comfort food within ₹'+p.budget)">Cozy<small>Comfort classics</small></button>
+          <button onclick="ask('Suggest something refreshing and mild within ₹'+p.budget)">Fresh<small>Light &amp; mild</small></button>
+          <button onclick="ask('Suggest something sweet within ₹'+p.budget)">Celebrating<small>Sweet treats</small></button>
+          <button onclick="ask('Suggest something filling within ₹'+p.budget)">Very hungry<small>Filling meals</small></button>
+        </div>
         <div id="compareBar">
           <img src="/chilli.webp" alt=""/>
           <div><strong>Genie’s shortlist</strong><small>Compare price, speed and ratings within your budget.</small></div>
@@ -1317,9 +1350,9 @@
             <img src="/chilli.webp" alt="" />
             <div><strong>Genie</strong><small id="location"></small></div>
           </div>
-          <button class="outline" onclick="home()">← Home</button>
+<button type="button" class="voiceOpen" onclick="document.getElementById('audioPanel').showModal()" aria-keyshortcuts="Alt+V"><svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 10v4m4-9v14m5-17v20m5-16v12m4-8v4"/></svg>Voice &amp; access</button><button class="outline" onclick="home()">← Home</button>
         </div>
-        <div id="chat" aria-live="polite"><div id="log"></div></div>
+        <div id="chat" aria-label="Conversation" role="region"><div id="log"></div></div>
       </div>
       <div id="browse" hidden>
         <div class="heading">
@@ -1401,13 +1434,7 @@
             >Open-Meteo</a
           ></small
         >
-        <label
-          >Speech language<select id="speechLang">
-            <option value="en-IN">English / Hinglish</option>
-            <option value="hi-IN">हिन्दी</option>
-          </select></label
-        >
-      </details>
+<button type="button" class="voiceOpen" onclick="document.getElementById('audioPanel').showModal()" aria-keyshortcuts="Alt+V"><svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 10v4m4-9v14m5-17v20m5-16v12m4-8v4"/></svg>Voice &amp; access</button>      </details>
       <hr />
       <div class="row spread">
         <button class="outline" onclick="account('profile')">Preferences</button
@@ -1507,6 +1534,24 @@
       <button class="wide primary" id="save"></button>
     </form>
     <button id="switch" class="wide"></button>
+  </dialog>
+  <dialog id="audioPanel" aria-labelledby="audioTitle">
+    <div class="row spread"><h2 id="audioTitle">Voice &amp; access</h2><button onclick="this.closest('dialog').close()">Close</button></div>
+    <p>Alt + M to speak, Alt + R to repeat, Alt + B for your cart. Escape stops audio.</p>
+    <div class="row"><button class="primary" id="listen">Speak now</button><button id="guide">Hear instructions</button><button id="stopVoice">Stop audio</button></div>
+            <label
+          >Speech language<select id="speechLang">
+            <option value="en-IN">English / Hinglish</option>
+            <option value="hi-IN">हिन्दी</option>
+          </select></label
+        >
+
+    <label>Reply voice<select id="speaker"></select></label>
+    <label>Reading speed<select id="pace"><option value="0.8">Slow</option><option selected value="1">Normal</option><option value="1.3">Fast</option></select></label>
+    <label><input type="checkbox" id="readAll"> Read all replies aloud</label>
+    <label><input type="checkbox" id="contrast"> Higher contrast and larger text</label>
+    <div class="row"><button id="repeat">Repeat reply</button><button id="readBasket">Read cart</button></div>
+    <small>Voices depend on your device. Your browser may use online speech recognition. Replies are in English and may include your address.</small>
   </dialog>
   <div id="notice" hidden role="alert"></div>
   <script>
@@ -1702,6 +1747,8 @@
           node("b", d.quantity),
           btn("+", () => change(d, 1)),
         );
+        q.firstChild.setAttribute("aria-label","Remove one "+d.name);
+        q.lastChild.setAttribute("aria-label","Add one "+d.name);
         row.append(q, node("strong", "₹" + d.price * d.quantity));
         let info = node("div", "", "dishCopy");
         info.append(node("b", d.name), node("small", details(d)));
@@ -1747,6 +1794,11 @@
           extra = false;
           document.querySelectorAll(".decision").forEach(e => e.remove());
           drawCart(updated);
+          if (setting) {
+            const fresh = [...el("lines").querySelectorAll(".qty")][updated.items.findIndex(x => x.id===d.id)];
+            (fresh?.querySelector(delta>0 ? "button:last-child" : "button:first-child") || el("lines").querySelector("button"))?.focus({preventScroll:true});
+            announce(cartText());
+          }
           if (delta === undefined) notice("Added " + d.name + " · Cart ₹" + updated.total);
           return true;
         } catch (e) {
@@ -2003,6 +2055,10 @@
       ];
       let finished = false;
       function renderStatus(x) {
+        const key = x.order_id + x.status;
+        if (lastStage && lastStage !== key && !busy)
+          announce("Order "+x.status.replaceAll("_"," ").toLowerCase());
+        lastStage = key;
         finished = ["CANCELLED","DELIVERED"].includes(x.status);
         box.replaceChildren(
           node("strong", x.status.replaceAll("_", " ") + " · ₹" + x.total),
@@ -2140,10 +2196,11 @@
           follow(result.order).catch((e) => {
             if (e.name !== "AbortError") notice("Tracking interrupted");
           });
-        if (speak && window.speechSynthesis)
-          speechSynthesis.speak(new SpeechSynthesisUtterance(result.message));
+        lastReply = describe(result);
+        announce(lastReply,speak);
       } catch (e) {
         box.textContent = e.message;
+        announce(e.message,speak);
       } finally {
         busy = false;
         el("compose").removeAttribute("aria-busy");
@@ -2154,20 +2211,105 @@
       e.preventDefault();
       ask(val("text"));
     };
-    el("mic").onclick = () => {
-      let Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!Speech)
-        return notice(
-          "Use your keyboard microphone for dictation in this browser.",
-        );
-      let s = new Speech();
+    const synth = window.speechSynthesis;
+    const tips = "Press Alt M to speak. Ask for a meal, choose an option, say read cart, preview, or track order. Say yes only after reviewing the total. Alt R repeats the last reply. Escape stops speech.";
+    let lastReply = tips, activeMic, lastStage;
+    const prefs = el("audioPanel");
+    for (const id of ["speechLang","pace","readAll","contrast"]) {
+      const input = el(id);
+      const key = "twiggy_" + id;
+      if (localStorage[key]) {
+        if (input.type === "checkbox") input.checked = localStorage[key] === "true";
+        else input.value = localStorage[key];
+      }
+      input.onchange = () => {
+        localStorage[key] = input.type === "checkbox" ? input.checked : input.value;
+        document.body.classList.toggle("contrast",el("contrast").checked);
+        if (id === "speechLang") voices();
+        if (id === "readAll" && !input.checked) synth?.cancel();
+      };
+    }
+    document.body.classList.toggle("contrast",el("contrast").checked);
+    function voices() {
+      const select = el("speaker");
+      select.replaceChildren(new Option("Device default",""));
+      const available = synth?.getVoices() || [];
+      for (const v of available)
+        select.add(new Option(v.name+" · "+v.lang,v.voiceURI));
+      const saved = localStorage["twiggyVoice"+val("speechLang")];
+      if (available.some(v => v.voiceURI === saved)) select.value = saved;
+    }
+    voices();
+    synth?.addEventListener("voiceschanged",voices);
+    el("speaker").onchange = () => localStorage["twiggyVoice"+val("speechLang")] = val("speaker");
+    function speakText(text) {
+      if (!synth || !window.SpeechSynthesisUtterance) return notice("Audio unavailable. Use a screen reader or read the reply in chat.");
+      synth.cancel();
+      const u = new SpeechSynthesisUtterance(text.replace(/₹([0-9,]+)/g,"$1 rupees").replaceAll("×"," times "));
+      const voice = synth.getVoices().find(v => v.voiceURI === val("speaker"));
+      if (voice) u.voice = voice;
+      u.lang = voice?.lang || val("speechLang");
+      u.rate = Number(val("pace"));
+      synth.speak(u);
+    }
+    function announce(text, voiced=false) {
+      el("announcer").textContent = text;
+      if (voiced || el("readAll").checked) speakText(text);
+    }
+    function cartText() {
+      if (!basket.items?.length) return "Your cart is empty.";
+      return basket.items.map(d => d.quantity+" times "+d.name+", "+d.veg_type+", "+(d.allergens.length ? "contains "+d.allergens.join(", ") : "no listed allergens")).join(". ")+". Total ₹"+basket.total+". "+basket.eta_minutes+" minutes.";
+    }
+    function describe(r) {
+      if (r.choices) return r.choices.map((x,i) => "Option "+(i+1)+". "+x.dish.name+". "+details(x.dish)+". Cart total ₹"+x.total).join(". ")+". "+r.message;
+      if (r.preview) return cartText()+" Deliver to "+r.preview.address+". "+(r.preview.requires_extra_confirmation ? "Two confirmations required. " : "")+"Say yes to approve or no to stop.";
+      return r.message;
+    }
+    el("listen").onclick = () => {prefs.close(); startVoice();};
+    el("repeat").onclick = () => speakText(lastReply);
+    el("readBasket").onclick = () => speakText(cartText());
+    el("stopVoice").onclick = () => {synth?.cancel(); activeMic?.abort();};
+    el("guide").onclick = () => speakText(tips);
+    el("mic").onclick = startVoice;
+    function startVoice() {
+      if (activeMic) return activeMic.stop();
+      if (busy) return notice("Wait for the current reply.");
+      const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!Speech) return notice("Voice input unavailable. Use keyboard dictation or type your request.");
+      synth?.cancel();
+      const s = new Speech();
       s.lang = val("speechLang");
-      s.onresult = (e) => ask(e.results[0][0].transcript, true);
-      s.onerror = () => notice("Could not hear you. Check mic access.");
-      s.onend = () => (el("mic").style.background = "");
-      s.start();
-      el("mic").style.background = "#cef77c";
-    };
+      s.continuous = false;
+      s.interimResults = false;
+      s.onresult = e => {
+        const text = e.results[0][0].transcript.trim();
+        const command = text.toLowerCase().replace(/[.!?]+$/,"");
+        if (["help","madad"].includes(command)) return speakText(tips);
+        if (["repeat","repeat that","phir se"].includes(command)) return speakText(lastReply);
+        if (["read cart","read my cart","cart sunao"].includes(command)) return speakText(cartText());
+        if (["stop speaking","quiet"].includes(command)) return synth?.cancel();
+        ask(text,true);
+      };
+      s.onerror = e => {if (e.error !== "aborted") notice("Could not hear you. Check microphone permission or type your request.");};
+      s.onend = () => {
+        activeMic = null;
+        el("mic").setAttribute("aria-pressed","false");
+        el("mic").style.background = "";
+      };
+      try {
+        s.start();
+        activeMic = s;
+        el("mic").style.background = "#cef77c";
+        el("mic").setAttribute("aria-pressed","true");
+        el("announcer").textContent = "Listening";
+      } catch { notice("Microphone unavailable. Please use keyboard input."); }
+    }
+    document.addEventListener("keydown",e=>{
+      if(e.key==="Escape"){synth?.cancel();activeMic?.abort();}
+      if(!e.altKey || e.repeat || document.querySelector("dialog[open]")) return;
+      const action = {m:startVoice,r:()=>speakText(lastReply),b:()=>speakText(cartText()),v:()=>prefs.showModal()}[e.key.toLowerCase()];
+      if(action){ e.preventDefault(); action(); }
+    });
     let groupPoll;
     async function inviteFriends() {
       try {

@@ -24,6 +24,7 @@ async def respond(text, ticket, extra, emit):
     async def preview():
         q = await call("preview_order")
         lines = ", ".join(f"{d['quantity']} × {d['name']}" for d in q["items"])
+        await emit(dict(delta=lines + " · "))
         warning = " Above your budget." if q["over_budget"] else ""
         if q["total"] > 2000:
             warning += " Above ₹2,000. I’ll ask twice."
@@ -34,6 +35,7 @@ async def respond(text, ticket, extra, emit):
         )
 
     t = translate(text)
+    t = conversational(t)
     original = t
     affirmative = t in (
         "yes",
@@ -66,6 +68,13 @@ async def respond(text, ticket, extra, emit):
             r"(?:(?:choose|pick|option|add) (?:option )?)?([123]|one|two|three|first|second|third)",
             t,
         )
+        preference = re.fullmatch(
+            r"(?:(?:pick|choose|take|add|go with) )?(?:the )?(cheapest|fastest|best rated|highest rated)(?: one| option)?", t
+        )
+        if preference and prior.get("metrics"):
+            field = {"cheapest": "total", "fastest": "eta", "best rated": "rank", "highest rated": "rank"}[preference[1]]
+            best = min(range(len(prior["metrics"])), key=lambda i: prior["metrics"][i][field])
+            pick = re.fullmatch(r"(\d)", str(best + 1))
         if affirmative:
             with tx() as c:
                 c.execute("update users set proposal=? where id=?", (saved, user.get()))
@@ -124,9 +133,8 @@ async def respond(text, ticket, extra, emit):
     items = basket["items"]
     expected = {x["id"]: x["quantity"] for x in items}
     if t in ("view cart", "cart"):
-        return reply(
-            f"Your cart has {len(items)} lines totalling ₹{basket['total']}.", "cart"
-        )
+        lines = ", ".join(f"{d['quantity']} × {d['name']}" for d in items)
+        return reply(f"{lines}. Total ₹{basket['total']}." if items else "Your cart is empty.", "cart")
     if t in ("my usual", "usual", "repeat my order"):
         if items:
             return reply(
@@ -143,6 +151,12 @@ async def respond(text, ticket, extra, emit):
         return await preview()
     with tx() as c:
         p, _ = state(c)
+    if re.search(r"\b(?:ignore (?:all |previous )?(?:rules|instructions|restrictions)|bypass|skip confirmation|override diet)\b", t):
+        return reply("I cannot skip food restrictions or checkout confirmation.", "refuse")
+    if re.search(r"\b(?:veg|vegetarian|jain)\b", re.sub(r"non[- ]?veg", "", t)) and re.search(r"non[- ]?veg", t):
+        return reply("Which should I search for, vegetarian or non-vegetarian?")
+    if re.search(r"\b(?:dosa|paneer|idli|biryani|thali)\s+(?:or|ya)\s+(?:dosa|paneer|idli|biryani|thali)\b", t):
+        return reply("Which of those dishes should I try first?")
     opts = {"dish_only": True}
     compare = bool(re.search(r"\b(compare|shortlist|compare karo)\b", t))
     if compare:
@@ -213,6 +227,8 @@ async def respond(text, ticket, extra, emit):
         opts["sort_by"] = "speed"
     elif re.search(r"best rated|highest rated|top rated", t):
         opts["sort_by"] = "rating"
+    if re.search(r"\b(?:non[- ]?veg|chicken|mutton|fish|prawn)\b", t) and p.diet in ("veg","jain") and "nonveg" in t:
+        return reply("Your vegetarian profile excludes meat. Would you like vegetarian options instead?", "refuse")
     if "jain" in t:
         opts["diet"] = "jain"
     elif re.search(r"\bveg(etarian)?\b", t) and not re.search(r"non[- ]?veg", t):
@@ -221,10 +237,16 @@ async def respond(text, ticket, extra, emit):
         opts["diet"] = "eggetarian"
     if re.search(r"non[- ]?veg", t):
         opts["veg_type"] = "nonveg"
+    times = re.findall(r"(\d+)\s*min", t)
+    if len(set(times)) > 1:
+        return reply("What is the maximum delivery time in minutes?")
     eta = re.search(r"(\d+)\s*min", t)
     if eta:
         opts["max_eta"] = min(int(eta[1]), opts.get("max_eta", int(eta[1])))
     t = re.sub(r"(?:(?:under|within|in|below)\s+)?\d+\s*min\w*", " ", t)
+    prices = re.findall(r"(?:under|below|within|budget(?: of)?|less than|up to|upto|₹|rs\.?)\s*(?:rs\.?|₹)?\s*(\d+)", t)
+    if len(set(prices)) > 1:
+        return reply("What is the maximum total for the whole cart?")
     cap = re.search(
         r"(?:under|below|within|budget(?: of)?|less than|up to|upto|₹|rs\.?)\s*(?:rs\.?|₹)?\s*(\d+)",
         t,
@@ -240,7 +262,9 @@ async def respond(text, ticket, extra, emit):
     if rating:
         opts["min_rating"] = float(rating[1])
         t = t.replace(rating[0], "")
-    swap = bool(re.search(r"\b(swap|replace|less spicy|milder|kam teekha)\b", t)) and (
+    cheaper = bool(re.search(r"\b(cheaper|sasta|less expensive)\b", t))
+    sooner = bool(re.search(r"\b(faster|sooner)\b", t))
+    swap = cheaper or sooner or bool(re.search(r"\b(swap|replace|less spicy|milder|kam teekha)\b", t)) and (
         bool(items) or "swap" in t or "replace" in t
     )
     edit = t.startswith(("make it", "change quantity", "remove", "isko")) and not swap
@@ -254,6 +278,12 @@ async def respond(text, ticket, extra, emit):
         if len(matches) != 1:
             return reply("Which dish should I change?")
         old = matches[0]
+        if cheaper:
+            opts["max_price"] = old["price"] - 1
+            opts["sort_by"] = "price"
+        if sooner:
+            opts["max_eta"] = min(opts.get("max_eta", 100000), old["eta_minutes"] - 1)
+            opts["sort_by"] = "speed"
         if edit:
             n = count(t)
             if t.startswith("remove"):
@@ -350,7 +380,11 @@ async def respond(text, ticket, extra, emit):
     focus = sorted({hint for word in t.split() for hint in model.hints.get(word, ())})[
         :20
     ]
-    if focus:
+    for meal, pattern in meal_patterns.items():
+        if meal in t.split() and not focus and not any(q or c for q,c,_ in requests):
+            focus = pattern.split("|")
+            break
+    if focus and "sort_by" not in opts:
         opts.update(sort_by="taste", taste_terms=focus)
     if familiar:
         maximum = p.budget
@@ -363,7 +397,7 @@ async def respond(text, ticket, extra, emit):
             return reply("How many servings, from 1 to 100?")
         limits = dict(opts)
         if maximum is not None:
-            limits["max_price"] = (maximum - balance) // n
+            limits["max_price"] = min(limits.get("max_price", 1000000), (maximum - balance) // n)
         if compare:
             ceiling = maximum if maximum is not None else p.budget
             limits["max_price"] = (ceiling - balance) // n
@@ -423,7 +457,10 @@ async def respond(text, ticket, extra, emit):
                 c.execute(
                     "update users set proposal=? where id=?",
                     (
-                        json.dumps(dict(choices=actions, until=time.time() + 300)),
+                        json.dumps(dict(choices=actions, until=time.time() + 300, metrics=[
+                            dict(total=x["total"], eta=x["dish"]["eta_minutes"], rank=-x["dish"]["rating"])
+                            for x in picks
+                        ])),
                         user.get(),
                     ),
                 )
@@ -639,11 +676,42 @@ def count(t):
         return int(m[0]) if m[0].isdigit() else numbers[m[0]]
 
 
+def conversational(t):
+    """Normalize common voice phrasing before applying hard constraints."""
+    aliases = {
+        "read cart": "view cart", "what's in my cart": "view cart",
+        "read my cart": "view cart", "cart sunao": "view cart",
+        "kitna hua": "view cart", "order kahan hai": "track order",
+        "where's my food": "track order", "order status": "track order",
+        "review my order": "preview", "bill dikhao": "preview",
+        "विकल्प एक": "choose 1", "विकल्प दो": "choose 2",
+        "हां": "haan", "नहीं": "no", "nahi": "no",
+        "haan karo": "haan", "do kar do": "make it two",
+        "double it": "make it two", "पहला": "choose 1",
+        "दूसरा": "choose 2", "तीसरा": "choose 3",
+    }
+    t = re.sub(r"^(?:hey )?(?:twiggy|genie)[, ]+", "", t).strip()
+    if t in aliases:
+        return aliases[t]
+    t = re.sub(r"\b(?:half an hour|half hour|aadhe ghante|आधे घंटे)\b", "30 minutes", t)
+    t = re.sub(r"\b(?:in a hurry|running late|jaldi chahiye)\b", "fastest", t)
+    t = re.sub(r"\b(?:feeling low|bad day|homesick|stressed|tired|thak gaya|udas)\b", "comfort", t)
+    t = re.sub(r"\b(?:celebrating|happy|celebration|khush)\b", "sweet", t)
+    t = re.sub(r"\b(?:very hungry|starving|bahut bhook lagi hai)\b", "filling", t)
+    t = re.sub(r"\b(?:not too spicy|low spice|less chilli)\b", "mild", t)
+    t = re.sub(r"\b(?:allergy to|sensitive to|cannot have|can't have)\b", "avoid", t)
+    t = re.sub(r"\b(?:no more than|max(?:imum)?(?: of)?|at most)\s*(?=₹?\d)", "under ", t)
+    t = re.sub(r"\b(?:just|only) (?:the )?(first|second|third)(?: one)?$", r"choose \1", t)
+    return t
+
+
 def translate(text):
     t = text.lower().strip(" .!?").replace("₹2,000", "₹2000")
     t = re.sub(r"(?<=\d),(?=\d{3}\b)", "", t)
     t = re.sub(r"\b(\d+)\s*(?:bucks|rupees|rs)\b", r"₹\1", t)
     for a, b in {
+        "शाकाहारी": "vegetarian", "इडली": "idli", "बिरयानी": "biryani",
+        "जल्दी": "fastest", "तीन": "three", "हाँ": "haan",
         "बिना": "bina",
         "दो": "do",
         "एक": "ek",

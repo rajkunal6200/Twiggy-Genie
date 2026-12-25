@@ -100,3 +100,42 @@ with sync_playwright() as a:
         page.wait_for_function("document.querySelector('#count').textContent==='4 items'")
         assert not errors, errors
         print("Search race, sorting, details and fast cart edits passed", width)
+
+    page = b.new_page(viewport=dict(width=390,height=844))
+    page.set_default_timeout(6000)
+    page.add_init_script("""(() => {
+        window.spoken = [];
+        const voices = ['A','B'].map(name => ({name,voiceURI:name,lang:'en-IN'}));
+        Object.defineProperty(window,'speechSynthesis',{value:{
+          getVoices:()=>voices,addEventListener(){},cancel(){},
+          speak(u){window.spoken.push([u.text,u.voice?.name,u.rate])}
+        }});
+        window.SpeechSynthesisUtterance = class {constructor(text){this.text=text}};
+        window.SpeechRecognition = class {
+          start(){this.onresult({results:[[{transcript:'compare options'}]]});this.onend()}
+        };
+    })()""")
+    page.goto(host.url)
+    page.wait_for_selector(".pick",state="attached")
+    page.keyboard.press("Alt+v")
+    page.select_option("#speaker","B")
+    page.select_option("#pace","0.8")
+    page.check("#readAll")
+    page.check("#contrast")
+    page.click("#guide")
+    assert page.evaluate("spoken.at(-1).slice(1)") == ["B",0.8]
+    page.click("#listen")
+    page.wait_for_selector(".chooseMeal")
+    assert page.evaluate("spoken.at(-1)[0].includes('Option 1')")
+    page.fill("#text","pick the fastest")
+    page.press("#text","Enter")
+    page.wait_for_selector("text=Yes, place order")
+    page.keyboard.press("Alt+b")
+    assert page.evaluate("spoken.at(-1)[0].includes('Total')")
+    assert page.evaluate("document.body.scrollWidth <= innerWidth")
+    page.reload()
+    page.wait_for_selector(".pick",state="attached")
+    assert page.is_checked("#contrast")
+    page.locator("#moods button").first.click()
+    page.wait_for_selector('text=Add & review')
+    print("Mocked voice selection, shortcuts, accessible preview and mood passed")

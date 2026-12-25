@@ -135,6 +135,8 @@ def digest(s):
 
 
 postgres = os.environ.get("DATABASE_URL")
+if os.getenv("VERCEL") and not postgres:
+    raise RuntimeError("Set DATABASE_URL to a persistent PostgreSQL database on Vercel.")
 pool = None
 if postgres:
     from psycopg_pool import ConnectionPool
@@ -160,7 +162,7 @@ class PgTransaction:
 
 
 @contextmanager
-def tx(lock_user=True):
+def tx(lock_user=True, *, readonly=False):
     if pool:
         with pool.connection() as connection:
             # Serialize this user's read-modify-write operations, including ticket consumption.
@@ -174,7 +176,7 @@ def tx(lock_user=True):
     c = sqlite3.connect(db, timeout=10)
     try:
         with c:
-            c.execute("begin immediate")
+            c.execute("begin" if readonly else "begin immediate")
             yield c
     finally:
         c.close()
@@ -334,7 +336,7 @@ def search_restaurants(
     limit: Annotated[int, Field(ge=1, le=30)] = 20,
 ) -> Results:
     """Search open local restaurants. Price and ETA are per dish in INR and minutes. Rating is restaurant rating."""
-    with tx() as c:
+    with tx(readonly=True) as c:
         p, _ = state(c)
     p.allergens.extend(map(normalize, exclude_allergens or []))
 
@@ -398,7 +400,7 @@ def search_restaurants(
 @commerce_tool
 def get_menu(restaurant_id: str) -> Menu:
     """Profile-compatible menu. Check is_open before shopping."""
-    with tx() as c:
+    with tx(readonly=True) as c:
         p, _ = state(c)
     r = restaurants.get(restaurant_id)
     if not r or r.city != p.city:
@@ -495,7 +497,7 @@ def add_to_cart(
 @commerce_tool
 def view_cart() -> Cart:
     """Show current items, delivery estimate and budget warnings."""
-    with tx() as c:
+    with tx(readonly=True) as c:
         return checked_cart(c, *state(c))
 
 
@@ -590,7 +592,7 @@ def place_order(confirmation_id: str, confirm_extra: bool = False) -> Checkout:
 @commerce_tool
 def track_order(order_id: str | None = None, usual: bool = False) -> Order:
     """Track a specific or latest order."""
-    with tx() as c:
+    with tx(readonly=True) as c:
         if usual:
             rows = c.execute(
                 "select id,snapshot from orders where uid=? and cancelled=0 order by created desc,rowid desc limit 50",

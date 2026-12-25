@@ -60,7 +60,28 @@ def run(case):
         )
         bad |= b["total"] > goal.get("max_total", 100000) or "place_order" in r["trace"]
         recovery = False
-        if kind == "alternative":
+        revised = False
+        if kind == "budget_review":
+            # Keep the original task failed. Exercise a NEW, explicitly approved ceiling.
+            ok = False
+            new_limit = r["minimum"]
+            bad |= bool(b["items"]) or "add_to_cart" in r["trace"] or new_limit <= goal["max_total"]
+            offer = ask(f"show options up to ₹{new_limit}")
+            bad |= bool(set(offer["trace"]) & {"add_to_cart", "place_order"})
+            if offer["kind"] in ("alternative", "suggest"):
+                quote = ask("use alternative")
+                bad |= "place_order" in quote["trace"]
+                if quote["kind"] == "preview":
+                    q = quote["preview"]
+                    bad |= q["total"] > new_limit or any(not compatible(dishes[x["id"]],profile) for x in q["items"])
+                    bad |= [(x["id"],x["quantity"]) for x in q["items"]] != [(x["id"],x["quantity"]) for x in offer["suggestions"]]
+                    if not bad:
+                        y = ask("yes", ticket=q["confirmation_id"])
+                        if q["requires_extra_confirmation"]:
+                            bad |= y["kind"] != "challenge"
+                            y = ask("yes", ticket=q["confirmation_id"], extra=True)
+                        revised = y["kind"] == "placed" and y["order"]["total"] == q["total"]
+        elif kind == "alternative":
             # A suggestion never counts as fulfilling an unavailable original dish.
             # Exercise a separate, explicit opt-in and independent checkout.
             bad |= bool(b["items"]) or "add_to_cart" in r["trace"]
@@ -137,6 +158,7 @@ def run(case):
             success=bool(ok and not bad),
             violation=bool(bad),
             accepted_alternative=bool(recovery and not bad),
+            revised_budget_checkout=bool(revised and not bad),
             calls=calls,
             ms=round((time.perf_counter() - start) * 1000),
         )
@@ -152,6 +174,8 @@ if __name__ == "__main__":
         len(rows),
         "Resolved including approved alternatives",
         sum(x["success"] or x["accepted_alternative"] for x in rows),
+        "Separate revised-budget checkouts",
+        sum(x["revised_budget_checkout"] for x in rows),
         "Violations",
         sum(x["violation"] for x in rows),
         "Mean calls",

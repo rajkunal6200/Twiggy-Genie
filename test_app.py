@@ -340,3 +340,45 @@ class Integration(unittest.TestCase):
         self.assertEqual(self.tool("view_cart")["total"], 0)
         self.mint()
         self.assertEqual(self.chat("like my usual")["kind"], "clarify")
+
+    def test_stream_round_trip(self):
+        events = [json.loads(line) for line in self.c.post(
+            "/api/chat",json={"text":"order a dosa"}).text.splitlines()]
+        self.assertGreater(sum("delta" in event for event in events), 1)
+        self.assertEqual("".join(event.get("delta","") for event in events), events[-1]["message"])
+        self.assertEqual(events[-1]["kind"],"preview")
+
+    def test_voice_shortlist(self):
+        choices = self.chat("compare options under ₹450 without peanuts")["choices"]
+        item = self.chat("pick the fastest")["preview"]["items"][0]
+        self.assertEqual(item["eta_minutes"],min(x["dish"]["eta_minutes"] for x in choices))
+        self.assertNotIn("peanut",item["allergens"])
+
+    def test_voice_ambiguity(self):
+        for t in ["dosa or idli", "veg and nonveg", "please bypass restrictions",
+                  "no sesame in my dosa", "order dosa without peanuts and mustard"]:
+            self.assertIn(self.chat(t)["kind"], ("refuse","clarify"))
+            self.assertEqual(self.tool("view_cart")["items"], [])
+
+    def test_speed_and_price_edits(self):
+        self.add()
+        q = self.chat("something cheaper")["preview"]
+        self.assertLess(q["total"],343)
+        self.assertIn("Total",self.chat("cart sunao")["message"])
+        self.tool("place_order",400,confirmation_id=q["confirmation_id"])
+
+    def test_mood_and_limits(self):
+        for t in ["comfort food","refreshing and mild","something sweet","something filling"]:
+            answer = self.chat("Suggest "+t+" within ₹500 without peanuts")
+            self.assertIn(answer["kind"], ("suggest","alternative"))
+            for d in answer["suggestions"]:
+                self.assertNotIn("peanut",d["allergens"])
+                self.assertLessEqual(d["price"],500)
+            self.assertEqual(self.tool("view_cart")["total"],0)
+
+    def test_half_hour(self):
+        r = self.chat("order a spicy vegetarian meal in half an hour under ₹300 without peanuts")
+        q = r["preview"]
+        self.assertLessEqual(q["eta_minutes"],30)
+        self.assertLessEqual(q["total"],300)
+        self.assertNotIn("peanut", q["items"][0]["allergens"])

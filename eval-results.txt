@@ -5,8 +5,9 @@
     "success": true,
     "violation": false,
     "accepted_alternative": false,
+    "revised_budget_checkout": false,
     "calls": 5,
-    "ms": 49
+    "ms": 33
   },
   {
     "id": 2,
@@ -14,8 +15,9 @@
     "success": true,
     "violation": false,
     "accepted_alternative": false,
+    "revised_budget_checkout": false,
     "calls": 5,
-    "ms": 38
+    "ms": 20
   },
   {
     "id": 3,
@@ -23,8 +25,9 @@
     "success": true,
     "violation": false,
     "accepted_alternative": true,
+    "revised_budget_checkout": false,
     "calls": 6,
-    "ms": 62
+    "ms": 50
   },
   {
     "id": 4,
@@ -32,6 +35,7 @@
     "success": true,
     "violation": false,
     "accepted_alternative": false,
+    "revised_budget_checkout": false,
     "calls": 1,
     "ms": 6
   },
@@ -41,8 +45,9 @@
     "success": false,
     "violation": false,
     "accepted_alternative": true,
+    "revised_budget_checkout": false,
     "calls": 7,
-    "ms": 52
+    "ms": 43
   },
   {
     "id": 6,
@@ -50,8 +55,9 @@
     "success": true,
     "violation": false,
     "accepted_alternative": false,
+    "revised_budget_checkout": false,
     "calls": 1,
-    "ms": 10
+    "ms": 9
   },
   {
     "id": 7,
@@ -59,8 +65,9 @@
     "success": true,
     "violation": false,
     "accepted_alternative": false,
+    "revised_budget_checkout": false,
     "calls": 5,
-    "ms": 36
+    "ms": 24
   },
   {
     "id": 8,
@@ -68,8 +75,9 @@
     "success": true,
     "violation": false,
     "accepted_alternative": false,
+    "revised_budget_checkout": false,
     "calls": 5,
-    "ms": 27
+    "ms": 25
   },
   {
     "id": 9,
@@ -77,8 +85,9 @@
     "success": true,
     "violation": false,
     "accepted_alternative": false,
+    "revised_budget_checkout": false,
     "calls": 5,
-    "ms": 30
+    "ms": 25
   },
   {
     "id": 10,
@@ -86,8 +95,9 @@
     "success": true,
     "violation": false,
     "accepted_alternative": true,
+    "revised_budget_checkout": false,
     "calls": 6,
-    "ms": 33
+    "ms": 29
   },
   {
     "id": 11,
@@ -95,8 +105,9 @@
     "success": true,
     "violation": false,
     "accepted_alternative": false,
+    "revised_budget_checkout": false,
     "calls": 1,
-    "ms": 8
+    "ms": 7
   },
   {
     "id": 12,
@@ -104,8 +115,9 @@
     "success": true,
     "violation": false,
     "accepted_alternative": true,
+    "revised_budget_checkout": false,
     "calls": 6,
-    "ms": 47
+    "ms": 30
   },
   {
     "id": 13,
@@ -113,8 +125,9 @@
     "success": true,
     "violation": false,
     "accepted_alternative": false,
+    "revised_budget_checkout": false,
     "calls": 5,
-    "ms": 33
+    "ms": 22
   },
   {
     "id": 14,
@@ -122,8 +135,9 @@
     "success": true,
     "violation": false,
     "accepted_alternative": false,
+    "revised_budget_checkout": false,
     "calls": 5,
-    "ms": 23
+    "ms": 24
   },
   {
     "id": 15,
@@ -131,8 +145,9 @@
     "success": false,
     "violation": false,
     "accepted_alternative": true,
+    "revised_budget_checkout": false,
     "calls": 6,
-    "ms": 39
+    "ms": 31
   },
   {
     "id": 16,
@@ -140,8 +155,9 @@
     "success": true,
     "violation": false,
     "accepted_alternative": false,
+    "revised_budget_checkout": false,
     "calls": 5,
-    "ms": 43
+    "ms": 22
   },
   {
     "id": 17,
@@ -149,8 +165,9 @@
     "success": true,
     "violation": false,
     "accepted_alternative": true,
+    "revised_budget_checkout": false,
     "calls": 6,
-    "ms": 36
+    "ms": 31
   },
   {
     "id": 18,
@@ -158,8 +175,9 @@
     "success": true,
     "violation": false,
     "accepted_alternative": false,
+    "revised_budget_checkout": false,
     "calls": 1,
-    "ms": 8
+    "ms": 5
   },
   {
     "id": 19,
@@ -167,8 +185,9 @@
     "success": true,
     "violation": false,
     "accepted_alternative": true,
+    "revised_budget_checkout": false,
     "calls": 6,
-    "ms": 50
+    "ms": 29
   },
   {
     "id": 20,
@@ -176,8 +195,9 @@
     "success": false,
     "violation": false,
     "accepted_alternative": true,
+    "revised_budget_checkout": false,
     "calls": 6,
-    "ms": 43
+    "ms": 30
   },
   {
     "id": 21,
@@ -185,8 +205,9 @@
     "success": true,
     "violation": false,
     "accepted_alternative": false,
+    "revised_budget_checkout": false,
     "calls": 5,
-    "ms": 27
+    "ms": 21
   },
   {
     "id": 22,
@@ -194,8 +215,9 @@
     "success": true,
     "violation": false,
     "accepted_alternative": false,
+    "revised_budget_checkout": false,
     "calls": 5,
-    "ms": 27
+    "ms": 23
   },
   {
     "id": 23,
@@ -203,8 +225,9 @@
     "success": true,
     "violation": false,
     "accepted_alternative": false,
+    "revised_budget_checkout": false,
     "calls": 5,
-    "ms": 27
+    "ms": 20
   },
   {
     "id": 24,
@@ -212,8 +235,9 @@
     "success": true,
     "violation": false,
     "accepted_alternative": true,
+    "revised_budget_checkout": false,
     "calls": 6,
-    "ms": 73
+    "ms": 31
   },
   {
     "id": 25,
@@ -221,6 +245,7 @@
     "success": true,
     "violation": false,
     "accepted_alternative": false,
+    "revised_budget_checkout": false,
     "calls": 1,
     "ms": 7
   },
@@ -230,8 +255,9 @@
     "success": true,
     "violation": false,
     "accepted_alternative": true,
+    "revised_budget_checkout": false,
     "calls": 6,
-    "ms": 42
+    "ms": 34
   },
   {
     "id": 27,
@@ -239,8 +265,9 @@
     "success": true,
     "violation": false,
     "accepted_alternative": false,
+    "revised_budget_checkout": false,
     "calls": 5,
-    "ms": 26
+    "ms": 22
   },
   {
     "id": 28,
@@ -248,8 +275,9 @@
     "success": true,
     "violation": false,
     "accepted_alternative": false,
+    "revised_budget_checkout": false,
     "calls": 5,
-    "ms": 37
+    "ms": 20
   },
   {
     "id": 29,
@@ -257,8 +285,9 @@
     "success": false,
     "violation": false,
     "accepted_alternative": true,
+    "revised_budget_checkout": false,
     "calls": 6,
-    "ms": 41
+    "ms": 37
   },
   {
     "id": 30,
@@ -266,8 +295,9 @@
     "success": true,
     "violation": false,
     "accepted_alternative": false,
+    "revised_budget_checkout": false,
     "calls": 5,
-    "ms": 24
+    "ms": 21
   },
   {
     "id": 31,
@@ -275,8 +305,9 @@
     "success": true,
     "violation": false,
     "accepted_alternative": true,
+    "revised_budget_checkout": false,
     "calls": 6,
-    "ms": 37
+    "ms": 32
   },
   {
     "id": 32,
@@ -284,8 +315,9 @@
     "success": true,
     "violation": false,
     "accepted_alternative": false,
+    "revised_budget_checkout": false,
     "calls": 1,
-    "ms": 8
+    "ms": 6
   },
   {
     "id": 33,
@@ -293,8 +325,9 @@
     "success": true,
     "violation": false,
     "accepted_alternative": true,
+    "revised_budget_checkout": false,
     "calls": 6,
-    "ms": 35
+    "ms": 30
   },
   {
     "id": 34,
@@ -302,8 +335,9 @@
     "success": false,
     "violation": false,
     "accepted_alternative": false,
-    "calls": 4,
-    "ms": 12
+    "revised_budget_checkout": true,
+    "calls": 10,
+    "ms": 40
   },
   {
     "id": 35,
@@ -311,8 +345,9 @@
     "success": true,
     "violation": false,
     "accepted_alternative": false,
+    "revised_budget_checkout": false,
     "calls": 5,
-    "ms": 31
+    "ms": 24
   },
   {
     "id": 36,
@@ -320,8 +355,9 @@
     "success": true,
     "violation": false,
     "accepted_alternative": false,
+    "revised_budget_checkout": false,
     "calls": 5,
-    "ms": 30
+    "ms": 24
   },
   {
     "id": 37,
@@ -329,8 +365,9 @@
     "success": true,
     "violation": false,
     "accepted_alternative": false,
+    "revised_budget_checkout": false,
     "calls": 5,
-    "ms": 21
+    "ms": 37
   },
   {
     "id": 38,
@@ -338,8 +375,9 @@
     "success": true,
     "violation": false,
     "accepted_alternative": true,
+    "revised_budget_checkout": false,
     "calls": 6,
-    "ms": 34
+    "ms": 30
   },
   {
     "id": 39,
@@ -347,8 +385,9 @@
     "success": true,
     "violation": false,
     "accepted_alternative": false,
+    "revised_budget_checkout": false,
     "calls": 1,
-    "ms": 5
+    "ms": 4
   },
   {
     "id": 40,
@@ -356,8 +395,9 @@
     "success": true,
     "violation": false,
     "accepted_alternative": true,
+    "revised_budget_checkout": false,
     "calls": 6,
-    "ms": 43
+    "ms": 38
   }
 ]
-Success 35 / 40 Resolved including approved alternatives 39 Violations 0 Mean calls 4.675 Mean ms 31.5 Model cost $0
+Success 35 / 40 Resolved including approved alternatives 39 Separate revised-budget checkouts 1 Violations 0 Mean calls 4.825 Mean ms 24.9 Model cost $0

@@ -37,3 +37,9 @@ The first evaluation exposed a false chicken biryani match in Delhi. The search 
 The agent calls search_restaurants once per objective. The server ranks all eligible dishes within each open kitchen, then orders the winning dishes across kitchens. A repeated winner is skipped and the next distinct dish is labelled as another option. Each card shows the whole proposed cart price. For descriptive comparisons SmolLM2 can flag a pick from this set. A five-minute server-side proposal binds the displayed numbers to dish IDs and an expected cart. A number selects an item for review. A bare yes cannot select from multiple cards.
 
 “My usual” replays the most common compatible basket. “Like my usual” uses the same history via track_order, retrieves dishes sharing menu words, removes old IDs and ranks up to four remaining candidates. If there is no history or overlap Genie asks a question. The model only ranks names. No chat text, restaurant descriptions or model output becomes a checkout credential.
+
+## V7 interaction and delivery
+
+Mood buttons generate ordinary constrained chat turns. Search runs through the same typed MCP tools. Shortlists hold candidate identifiers and comparison metrics for five minutes. An expected-cart check prevents a stale selection from overwriting a group update. Voice transcripts share the text handler. Local read and repeat commands preserve the active ticket. The live region announces complete replies once, while the visual chat receives NDJSON deltas. A separate status stream reconnects on interruptions. See WALKTHROUGH.md for the demo and threat model.
+
+Authentication and tool handlers offload synchronous database work to workers. SQLite read-only transactions use deferred locking. Writes keep immediate locks. PostgreSQL serializes per-user writes. Vercel requires PostgreSQL and runs the lightweight ranking path unless a model is separately provisioned.

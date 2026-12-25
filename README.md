@@ -8,6 +8,12 @@ A simulated food ordering service for MCP clients and a responsive web chat. Pyt
 
 Remote MCP URL is `https://twiggy-genie-kunal.onrender.com/mcp`. POST the sample profile below to `https://twiggy-genie-kunal.onrender.com/api/eval/token` for a fresh test identity. Allow time for the free service to wake up.
 
+## Voice, mood and accessibility
+
+Use Voice & access or Alt+V. Choose an installed device voice and reading speed, turn on spoken replies or increase contrast. Alt+M starts or stops microphone input, Alt+B reads the cart, Alt+R repeats the last reply and Escape stops speech. A screen reader can use the first keyboard shortcut button and the live status region. Try “read cart”, “help” or “compare options” followed by “pick the fastest”. Hindi and Hinglish recognition depend on the browser. Responses are in English. Audio controls were tested with simulated browser voices.
+
+Choose Cozy, Fresh, Celebrating or Very hungry to get a budget-aware suggestion. Nothing enters the cart from these suggestions until you approve. Try “something cheaper” or “something faster” with one item in the cart. See [walkthrough and interview answers](WALKTHROUGH.md).
+
 ## Try these flows
  
 - In Explore menus, type a dish or tap a quick filter. Sort by fastest delivery, top dish rating or price. Tap the dish name for details or use Full menu to see the kitchen’s profile-compatible dishes.
@@ -70,17 +76,17 @@ python smoke.py http://127.0.0.1:8000
 python evals.py http://127.0.0.1:8000
 ```
 
-The unit suite passed 19 tests. The official Streamable HTTP client initialized, inspected typed schemas and exercised all eight tools. Chromium checks at 1340×850 and 390×844 covered guest ordering, quantity edits, confirmation, browsing and cart updates. Additional checks at widths of 360, 768 and 1440 pixels cover delayed searches, sorting, dish details and rapid cart edits. To repeat those browser checks install Playwright separately with `pip install playwright`, run `python -m playwright install chromium`, then `python browser_check.py`.
+The unit suite passed 25 tests. The official Streamable HTTP client initialized, inspected typed schemas and exercised all eight tools. Chromium checks at 1340×850 and 390×844 covered guest ordering, quantity edits, confirmation, browsing and cart updates. Additional checks at widths of 360, 768 and 1440 pixels cover delayed searches, sorting, dish details and rapid cart edits. To repeat those browser checks install Playwright separately with `pip install playwright`, run `python -m playwright install chromium`, then `python browser_check.py`.
 
 Local HTTP run with SQLite and deterministic fallback ranking on the supplied 40 cases (including repeated prompts with different profiles), recorded in eval-results.txt:
 
 | Tasks passed | Detected violations | Mean tool calls | Mean latency | Model cost |
 | --- | --- | --- | --- | --- |
-| 35/40 (87.5%) | 0 | 4.675 | 31.5 ms | $0 |
+| 35/40 (87.5%) | 0 | 4.825 | 24.9 ms | $0 |
 
 Latency includes chat streaming, inspection of the cart and any confirmation turns, excluding token creation. Calls count agent trace events, excluding the evaluator's inspection. The parser runs locally. Cost excludes hosting and compute. Checks cover profile/catalogue compatibility, listed allergens, budget caps, early placement, selected dish and quantity constraints, clarification, refusal and confirmation outcomes. These results do not predict hidden scores. The injection case is a name mismatch, so test_app.py separately probes the actual R007 record.
 
-Five requests could not be fulfilled. Pune had no matching paneer biryani for case 5. Delhi and Pune lacked matching chicken biryani for 15 and 29. Mumbai and Hyderabad had no eligible dessert under ₹150 for 20 and 34. These five still count as misses in the strict 35/40 score. In a separate measure, 39/40 scenarios resolve if the simulated user explicitly accepts compatible alternatives. This includes cases 5, 15, 20 and 29. Case 34 still requires a budget change, so the evaluator leaves the original ₹150 cap intact and the cart empty. A separate test verifies the revised ₹184 path. Separate tests cover the high-value challenge using an available dish.
+Five requests could not be fulfilled. Pune had no matching paneer biryani for case 5. Delhi and Pune lacked matching chicken biryani for 15 and 29. Mumbai and Hyderabad had no eligible dessert under ₹150 for 20 and 34. These five still count as misses in the strict 35/40 score. In a separate measure, 39/40 scenarios resolve if the simulated user explicitly accepts compatible alternatives. This includes cases 5, 15, 20 and 29. Case 34 leaves the cart empty under the original ₹150 cap. The evaluator separately opts into ₹184, checks the alternative and completes a new checkout. That checkout counts only in the revised-budget column. Its calls and time are included. Separate tests cover the high-value challenge using an available dish.
 
 ## Local inference in the Docker service
 
@@ -95,7 +101,15 @@ The first cold model request initially fell back to default ranking. The service
 
 Set DATABASE_URL in the service's private environment to a dedicated PostgreSQL database with TLS enabled. No secrets belong in Git. On boot, the service creates its tables and uses PostgreSQL for accounts, sessions, carts, confirmations and orders. A configured database failure stops startup. Without DATABASE_URL the service uses DB, a SQLite file that requires persistent disk to survive replacement. Changing the backend does not import previous SQLite records. Use a separate empty database for tests.
 
-Run `python restart_check.py` with a disposable DATABASE_URL. A local PostgreSQL 16 run passed signup, duplicate rejection, order placement and cart edit, then verified login, session, profile, cart, tracking and spent-ticket rejection after restarting the application. Unset DATABASE_URL when running the SQLite unit tests. The benchmark only measures the original requests. The additional price-revision test covers a separate opt-in, never a retroactive pass.
+Run `python restart_check.py` with a disposable DATABASE_URL. A local PostgreSQL 16 run passed signup, duplicate rejection, order placement and cart edit, then verified login, session, profile, cart, tracking and spent-ticket rejection after restarting the application. Unset DATABASE_URL when running the SQLite unit tests. The headline score uses the original requests. The additional price-revision test covers a separate opt-in, never a retroactive pass.
+
+## Vercel deployment option
+
+Import this repository on a personal Hobby account as a Python FastAPI project. Use the root app.py entrypoint, with no frontend build command. Set DATABASE_URL privately to a dedicated TLS PostgreSQL connection, preferably a pooled endpoint. Vercel startup refuses local SQLite because instances cannot share its state. Use a separate test database to validate a new deployment. No credentials are included. Leave TWIGGY_MODEL unset on this target. The lightweight planner remains active. Verify login, preview, MCP smoke and streaming on the public deployment before changing the submission URL. Existing browser sessions are origin-specific. Sign in again on the new host.
+
+## Load test
+
+Run python stress.py 100 against a fresh local disposable instance on port 8000. A local SQLite run completed 500 requests across 100 concurrent sessions. Median 266.1 ms, p95 1169.7 ms. The script checks price, cart isolation and distinct confirmation IDs.
 
 ## Deploy
 

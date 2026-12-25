@@ -40,7 +40,7 @@ public = {"/", "/api/signup", "/api/login", "/api/eval/token"}
 
 
 def session_owner(token):
-    with tx(lock_user=False) as c:
+    with tx(lock_user=False, readonly=True) as c:
         return c.execute(
             "select uid from sessions where hash=? and expires>?",
             (digest(token), time.time()),
@@ -211,20 +211,28 @@ async def chat(turn: Turn):
         )
         task.add_done_callback(lambda _: queue.put_nowait(None))
         try:
+            prefix = ""
             while (event := await queue.get()) is not None:
+                prefix += event.get("delta", "")
                 yield json.dumps(event) + "\n"
             try:
                 result = task.result()
             except Exception as e:
                 result = dict(kind="error", message=str(e), trace=[])
-            # Stream tool progress immediately, then deliver the completed message.
-            yield json.dumps(dict(delta=result["message"])) + "\n"
+            # Keep the final machine-readable record and send readable phrases before it.
+            remainder = result["message"].removeprefix(prefix)
+            while remainder:
+                end = remainder.find(" ", 14)
+                end = len(remainder) if end == -1 else end + 1
+                yield json.dumps({"delta": remainder[:end]}) + "\n"
+                remainder = remainder[end:]
+                await asyncio.sleep(0)
             yield json.dumps(result) + "\n"
         finally:
             task.cancel()
 
     return StreamingResponse(
-        stream(), media_type="application/x-ndjson", headers={"X-Accel-Buffering": "no"}
+        stream(), media_type="application/x-ndjson", headers={"X-Accel-Buffering": "no", "Cache-Control": "no-store, no-transform"}
     )
 
 
