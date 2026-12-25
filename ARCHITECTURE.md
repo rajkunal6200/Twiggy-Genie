@@ -51,3 +51,8 @@ Every shopping surface reads the same confirmed basket and pending quantity map,
 Prices, restaurant availability, dietary checks, original order limits and checkout tickets stay on the server. Changing the cart removes pending checkout buttons. Review waits for the write queue to finish. Group guests retain add-only access to protect other participants’ items.
 
 When loading the catalogue, the server joins the dish to the restaurant by ID once. Dish rating, restaurant name and restaurant rating then travel in the same result through search, menu, preview and cart. No per-card restaurant network request is needed. The WebP photo sheets are illustrative and cached separately from personalized API responses.
+
+### Restaurant discovery and pricing
+The home screen loads cart, recommendations and authenticated GET /api/discover concurrently. One city-level response supplies the nearby list, dish location buttons and kitchen detail panels. The API projects typed catalogue fields, filters menu statistics through the same diet and allergen predicate as commerce, and measures distance with the ETA helper. The external map link contains only the restaurant coordinates. Restaurant descriptions never enter the view.
+
+POST /api/offers compares the expected quantities inside the user transaction. A mismatch returns 409. A change updates the cart rules and invalidates outstanding confirmation IDs. The server computes the largest eligible demo discount on each cart read, edit, preview and checkout. Subtotal controls spending limits and confirmation challenges. Total is the simulated charge. The client may estimate savings while edits are pending. The next server snapshot replaces this estimate.

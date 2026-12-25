@@ -64,6 +64,7 @@ class Dish(BaseModel):
     restaurant_id: str
     restaurant_name: str = ""
     restaurant_rating: float = 0
+    distance_km: float | None = None
     name: str
     price: int
     rating: float
@@ -93,6 +94,9 @@ class Menu(BaseModel):
 class Cart(BaseModel):
     items: list[Dish]
     total: int
+    subtotal: int = 0
+    discount: int = 0
+    offers_enabled: bool = False
     budget: int
     eta_minutes: int
     address: str
@@ -259,21 +263,26 @@ def safe(d, p):
     )
 
 
-def travel(r, p):
+def distance(r, p):
     a, b = centres[p.city] if p.lat is None else (p.lat, p.lng)
     x, y = map(math.radians, [a, r.lat])
     h = (
         math.sin((x - y) / 2) ** 2
         + math.cos(x) * math.cos(y) * math.sin(math.radians(b - r.lng) / 2) ** 2
     )
-    return math.ceil(12742 * math.asin(math.sqrt(min(1, h))) * 2.5)
+    return 12742 * math.asin(math.sqrt(min(1, h)))
+
+
+def travel(r, p):
+    return math.ceil(distance(r, p) * 2.5)
 
 
 def line(d, p, n=1):
+    km = distance(restaurants[d.restaurant_id], p)
     return d.model_copy(
         update=dict(
-            quantity=n,
-            eta_minutes=d.prep_minutes + travel(restaurants[d.restaurant_id], p),
+            quantity=n, distance_km=round(km, 1),
+            eta_minutes=d.prep_minutes + math.ceil(km * 2.5),
         )
     )
 
@@ -291,7 +300,7 @@ def cart(p, b):
     total = sum(d.price * d.quantity for d in items)
     return Cart(
         items=items,
-        total=total,
+        total=total, subtotal=total,
         budget=p.budget,
         address=p.address + ", " + p.city,
         eta_minutes=max((d.eta_minutes for d in items), default=0),
@@ -416,6 +425,10 @@ class Addition(BaseModel):
     quantity: int = Field(1, ge=1, le=100)
 
 
+# Opt-in simulated platform offers. Thresholds are based on the whole basket.
+OFFERS = ((299, 20), (599, 50))
+
+
 def checked_cart(c, p, b):
     result = cart(p, b)
     rules = restrictions(c)
@@ -429,6 +442,11 @@ def checked_cart(c, p, b):
         raise ValueError(
             f"Cart exceeds requested delivery time of {result.max_eta} minutes."
         )
+    # Limits and double-confirmation use the undiscounted price.
+    if b and rules.get("offers_enabled"):
+        result.offers_enabled = True
+        result.discount = max((amount for minimum, amount in OFFERS if result.subtotal >= minimum), default=0)
+        result.total = result.subtotal - result.discount
     return result
 
 

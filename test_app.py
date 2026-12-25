@@ -382,3 +382,32 @@ class Integration(unittest.TestCase):
         self.assertLessEqual(q["eta_minutes"],30)
         self.assertLessEqual(q["total"],300)
         self.assertNotIn("peanut", q["items"][0]["allergens"])
+
+    def test_discovery(self):
+        listings = self.c.get("/api/discover").json()
+        self.assertEqual(listings["origin"],"city centre")
+        places = listings["places"]
+        self.assertTrue(all(r["city"]=="Bengaluru" and "description" not in r for r in places))
+        first = next(r for r in places if r["id"]=="R001")
+        self.assertEqual(first["distance_km"],self.add()["items"][0]["distance_km"])
+        self.assertEqual(first["rating"],4.7)
+        self.assertEqual(first["count"],len(self.tool("get_menu",restaurant_id="R001")["dishes"]))
+
+    def test_offer_lifecycle(self):
+        self.add()
+        ticket = self.tool("preview_order")["confirmation_id"]
+        def toggle(n,enabled=True):
+            return self.c.post("/api/offers",json={"enabled":enabled,"expected_cart":{"D0001":n}})
+        self.assertEqual(toggle(3).status_code,409)
+        self.assertEqual(toggle(1).json()["total"],323)
+        self.tool("place_order",400,confirmation_id=ticket)
+        self.assertEqual(toggle(1,False).json()["total"],343)
+        toggle(1)
+        self.assertEqual(self.add()["discount"],50)
+        quote=self.tool("preview_order")
+        self.assertEqual(quote["total"],636)
+        self.assertTrue(quote["requires_extra_confirmation"])
+        self.assertIn("challenge",self.tool("place_order",confirmation_id=quote["confirmation_id"]))
+        order=self.tool("place_order",confirmation_id=quote["confirmation_id"],confirm_extra=True)["order"]
+        self.assertEqual(order["total"],636)
+        self.assertEqual(self.add()["discount"],0)

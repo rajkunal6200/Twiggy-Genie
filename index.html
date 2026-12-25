@@ -1292,10 +1292,129 @@
     .stepper.filled b{animation:pop .18s ease-out}
     @keyframes pop{from{transform:scale(.75)}to{transform:scale(1)}}
     @media(max-width:600px){.kitchen button.kitchenLink{font-size:12px}}
+    :root{--ink:#102f38;--soft:#56686a;--line:#dfe7e3;--red:#b43813;--hot:#df4921;--leaf:#066448;--peach:#fff0e3;--shadow:0 4px 14px #10392b06}
+    body{background:#f6f8f4}
+    header{box-shadow:0 2px 14px #13382d05}
+    nav{height:68px}
+    .brand img{height:37px;width:37px}
+    .tabs button.active,.tabs button.active:hover{background:#e2f4ed;color:#075543}
+    main{padding-top:20px;gap:20px}
+    aside{top:84px}
+    .panel #landing{display:flex;flex-direction:column}
+    .hero{padding:21px 24px;background:#103d40;border-radius:24px;box-shadow:none;display:grid;grid-template-columns:1fr auto;align-items:center}
+    .hero:before{content:"";inset:0;background:radial-gradient(ellipse at 95% 5%,#215f56,transparent 50%)}
+    .hero:after{background:radial-gradient(circle,#b5ffdc2e 1px,transparent 1.6px) 0 0/14px 14px;inset:0 0 0 67%;mask-image:linear-gradient(90deg,transparent,#000)}
+    .hero .pal{grid-column:2;grid-row:1/4;width:68px;height:68px;transform:rotate(8deg);border:3px solid #ffde89;border-radius:24px;box-shadow:0 4px 0 #0e2e30}
+    .hero .kicker,.hero h1,.hero p{grid-column:1}
+    .hero .kicker{font-size:10px;letter-spacing:1.7px;color:#acedd4}
+    .hero h1{margin:5px 0;font-size:clamp(30px,3.1vw,42px);line-height:1.08;letter-spacing:-1.8px}
+    .hero h1 em{color:#ffdb82}
+    .hero p{display:block;max-width:none;font-size:14px;color:#def3e9}
+    #composerHome{grid-column:1/-1;margin:15px 0 0}
+    #compose{border-radius:15px;padding-block:5px;box-shadow:none}
+    #shortcuts{margin:14px 0 0;display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+    #shortcuts button,.guideLine{background:white;border:1px solid var(--line);padding:9px 12px;justify-content:flex-start;gap:10px;border-radius:16px}
+    #shortcuts button:hover,.guideLine:hover,.dealsStrip button:hover{transform:translateY(-2px);box-shadow:0 5px 15px #153c2810}
+    .picto{display:inline-grid;place-items:center;width:36px;height:36px;border-radius:12px;background:#dcf4e9;color:#075843;flex-shrink:0}
+    #shortcuts button:nth-child(2) .picto,.guideLine:nth-child(4) .picto{background:#fff0cb;color:#885214}
+    #shortcuts button:nth-child(3) .picto,.guideLine:nth-child(5) .picto{background:#ede8fc;color:#59369c}
+    .picto svg{width:21px;height:21px}
+    #ideas{margin:12px 0 0}
+    #ideas button{font-size:13px;padding:9px 7px}
+    .moodTop{margin:12px 0 7px}
+    .moodTop strong{font-size:17px;letter-spacing:-.4px}
+    .voiceOpen{background:transparent;color:#11594a;padding:6px 10px;border-color:#c4dad0;min-height:36px}
+    #moods button{display:block;min-width:0;white-space:normal;padding:10px 13px;border-radius:14px}
+    #moods button:before{display:block;float:right;font-size:18px;font-weight:500;content:"☕"}
+    #moods button:nth-child(2):before{content:"🍃"}
+    #moods button:nth-child(3):before{content:"🎉"}
+    #moods button:nth-child(4):before{content:"🍽"}
+    #compareBar{background:#e7f2ee;border:0;color:#103c34;padding:10px 14px;margin:12px 0}
+    #compareBar img{display:none}
+    #compareBar small{color:#41685f}
+    #compareBar button,.chooseMeal{background:#104a41}
+    .dealsStrip{order:0;margin-bottom:18px}
+    .dealsStrip button{width:100%;padding:10px 14px;gap:12px;text-align:left;background:#fff2ce;border:1px dashed #c2974d;color:#553400;white-space:normal}
+    .dealsStrip b{margin-left:auto;font-size:13px}
+    .dealsStrip small{color:#744b13;font-weight:500;margin-top:2px}
+    .seal{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:#ffcf64;transform:rotate(-12deg);font-size:20px;font-weight:800}
+    #cards,#results{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+    #cards .pick,.menuDish{display:grid;grid-template-columns:94px minmax(0,1fr);padding:14px;align-items:start;gap:14px;border-radius:18px}
+    #results>.menuDish{display:grid;padding:14px}
+    .kitchenCard>.row{border-bottom:1px dashed var(--line);padding:7px 13px}
+    #cards .pick .photo,.menuDish .photo{height:94px;width:94px;border-radius:16px;aspect-ratio:1}
+    .photo .dScore{font-size:11px;padding:4px 5px;bottom:5px;left:5px;right:auto}
+    .pickInfo,.menuDish .dishCopy{padding:0;gap:3px;width:100%;align-self:stretch}
+    .pickInfo h3,#results .dishCopy button.dishName{font-size:16px;letter-spacing:-.3px;line-height:1.2}
+    .pickInfo .row,.menuDish .row{padding-top:7px;width:100%;display:flex;justify-content:space-between;flex-wrap:wrap;margin-top:auto}
+    .pickInfo .stepper{width:auto}
+    .pickInfo .stepper button:first-child{width:auto}
+    .pickInfo .row strong,.menuDish .row strong{font-size:17px}
+    #results button.kitchenLink,button.kitchenLink{color:#144d43;padding:2px 0}
+    button.pinBtn,#results button.pinBtn{display:inline-flex;gap:4px;justify-content:flex-start;align-self:flex-start;background:none;padding:2px 0;color:#225f77;font-size:12px;font-weight:650}
+    .pinBtn .picto{background:none;color:inherit;width:14px;height:16px}
+    .pinBtn svg{width:14px;height:14px}
+    button.pinBtn:hover,button.kitchenLink:hover{text-decoration:underline}
+    #dishView .photo{width:96px;height:96px}
+    #infoPanel{width:min(480px,94vw);max-height:86dvh;overflow:auto;color:var(--ink);padding:19px}
+    #infoPanel .intro{color:#516260;line-height:1.45;margin:10px 0 16px;font-size:14px}
+    .guideLine{display:flex;width:100%;margin:8px 0;white-space:normal;text-align:left;padding:12px}
+    .guideLine>span:last-child{margin-left:auto;font-size:21px}
+    .guideLine small,.placeCard small{font-weight:450;line-height:1.45;margin-top:3px}
+    .placeCard{background:#e8f4ee;padding:16px;border-radius:16px;margin:5px 0 14px;line-height:1.5;font-size:14px}
+    .placeHead,.placeTags,.voucher{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+    .placeHead strong{font-size:17px}
+    .mapLink{margin-left:auto;background:#104a41;color:white;padding:9px 14px;border-radius:12px;text-decoration:none;font-weight:650}
+    .placeTags{margin:12px 0;gap:6px}
+    .placeTags span{font-size:12px;background:white;color:#205348;padding:5px 8px;border-radius:9px;font-weight:650}
+    .placeCard .link{padding:10px 0 0}
+    .placeCard small{margin-top:8px}
+    .voucher,.promo{background:#fff4d9;color:#704409;border:1px dashed #bd9042;padding:10px 12px;border-radius:14px;margin:10px 0;width:100%}
+    .voucher .picto,.promo .picto{background:#ffdf8f;color:inherit;width:31px;height:31px}
+    .voucher small{margin-left:auto}
+    .billLine{font-size:14px;color:#145841;margin:5px 0}
+    .empty svg{max-width:70px;max-height:66px}
+    #lines .empty{padding:14px 0}
+    #side .profile{background:#f1f6f4}
+    #side #totals h2{font-size:19px}
+    .menuTitle{padding:0}
+    @media(max-width:1180px){#cards .pick,.menuDish{grid-template-columns:74px minmax(0,1fr);gap:10px;padding:11px}#cards .pick .photo,.menuDish .photo{width:74px;height:74px}.photo .dScore{font-size:10px;left:2px}#moods button:before{font-size:14px}}
+    @media(max-width:960px){nav{height:auto;min-height:64px}aside.open{top:auto}#cards .pick,.menuDish{grid-template-columns:85px minmax(0,1fr)}#cards .pick .photo,.menuDish .photo{width:85px;height:85px}}
+    @media(max-width:770px),(min-width:961px) and (max-width:1080px){#results,#cards{grid-template-columns:minmax(0,1fr)}}
+    @media(max-width:600px){
+      nav{height:auto;padding-block:8px}
+      main{padding-top:13px}
+      .hero{padding:15px;border-radius:20px}
+      .hero .pal{width:46px;height:46px;border-radius:15px;border-width:2px}
+      .hero h1{font-size:clamp(24px,6.8vw,32px);letter-spacing:-1px}
+      .hero p{font-size:12px;max-width:96%;line-height:1.4}
+      .hero .kicker{font-size:9px;letter-spacing:1.2px}
+      #composerHome{margin-top:12px}
+      #shortcuts{gap:7px;margin-top:11px}
+      #shortcuts button{flex-direction:column;justify-content:center;padding:8px 1px;gap:4px;font-size:12px}
+      #ideas button{font-size:12px;padding:9px 3px}
+      #moods{grid-template-columns:1fr 1fr}
+      #moods button{padding:10px;font-size:13px}
+      #moods button:before{font-size:16px}
+      #moods small{margin-top:2px}
+      #compareBar{margin:10px 0}
+      #compareBar small{font-size:12px}
+      .dealsStrip button{gap:7px;padding:10px;font-size:13px}
+      .dealsStrip b{font-size:11px}
+      .dealsStrip small{font-size:11px}
+      .pickInfo .row,.menuDish .row{display:flex}
+      #cards .pick,#results>.menuDish,.menuDish{padding:12px;grid-template-columns:86px minmax(0,1fr);gap:12px}
+      #cards .pick .photo,.menuDish .photo{width:86px;height:86px}
+      #results .menuDish{grid-template-columns:74px minmax(0,1fr)}
+      #results .menuDish .photo{width:74px;height:74px}
+      .placeCard{padding:12px}
+      .placeHead strong{font-size:16px}
+    }
   </style>
   <button class="skip" onclick="document.getElementById('audioPanel').showModal()">Voice and accessibility settings</button>
   <button class="skip" onclick="home();document.getElementById('text').focus()">Skip to ordering</button>
   <div id="announcer" class="srOnly" role="status" aria-atomic="true"></div>
+  <dialog id="infoPanel" aria-label="Twiggy information"></dialog>
   <header>
     <nav>
       <button class="brand" onclick="home()" aria-label="Twiggy Genie home">
@@ -1356,8 +1475,9 @@
               /></svg
             ><span id="meal">Today</span> with Genie
           </div>
-          <h1>What are you<br /><em>craving?</em></h1>
-          <p>Tell me your budget, diet and delivery time. I’ll find a match.</p>
+          <h1>What sounds <em>good?</em></h1>
+          <img class="pal" src="/chilli.webp" alt="">
+          <p>Tell me your cravings, budget and allergies.</p>
           <div id="composerHome">
             <form id="compose">
               <svg aria-hidden="true" class="ico" viewBox="0 0 24 24">
@@ -1391,6 +1511,7 @@
             </form>
           </div>
         </div>
+        <div id="shortcuts"></div>
         <div id="ideas" class="prompts"></div>
         <div class="moodTop"><strong>What’s your mood?</strong><button type="button" class="voiceOpen" onclick="document.getElementById('audioPanel').showModal()" aria-keyshortcuts="Alt+V"><svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 10v4m4-9v14m5-17v20m5-16v12m4-8v4"/></svg>Voice &amp; access</button></div>
         <div id="moods">
@@ -1407,6 +1528,9 @@
         <button hidden id="resume" onclick="tab(false)">
           Continue conversation →
         </button>
+        <div class="dealsStrip">
+          <button onclick="showOffers()"><span class="seal">%</span><span><strong id="dealHeadline">Demo offers</strong><small id="dealText"></small></span><b>See offers ›</b></button>
+        </div>
         <div id="picks"></div>
         <p class="muted" style="font-size: 12px; margin-top: 16px">
           Food photos are illustrative. Check listed allergens before
@@ -1461,6 +1585,7 @@
           <small id="summary" role="status"></small>
           <select id="sort" aria-label="Sort dishes">
             <option value="price">Lowest price</option>
+            <option value="near">Nearest</option>
             <option value="speed">Fastest</option>
             <option value="rating">Top dishes</option>
           </select>
@@ -1826,16 +1951,22 @@
         a.append(box);
       }
       if (focus) (a.querySelector('[data-dish="'+focus.dataset.dish+'"] '+direction) || a.querySelector(".down"))?.focus({preventScroll:true});
+      const save = saving(basket.subtotal);
+      const label = basket.offers_enabled ? "Remove demo offers" : save ? "Apply ₹"+save+" off" : "Enable demo offers";
+      const promo = btn(label,toggleOffer,"promo");
+      promo.prepend(picto("ticket"));
+      b.append(promo);
+      bill(b,basket);
       b.append(
         node("h2", "₹" + basket.total + " · " + basket.eta_minutes + " min"),
       );
       if (basket.max_total || basket.max_eta)
-        b.append(node("div", [basket.max_total && "₹"+(basket.max_total-basket.total)+" left", basket.max_eta && basket.max_eta+" min limit"].filter(Boolean).join(" · "), "limit"));
+        b.append(node("div", [basket.max_total && "₹"+(basket.max_total-basket.subtotal)+" left", basket.max_eta && basket.max_eta+" min limit"].filter(Boolean).join(" · "), "limit"));
       if (basket.requires_extra_confirmation)
         b.append(
           node(
             "p",
-            "Above budget or ₹2,000. Two confirmations required.",
+            "Above budget or ₹2,000 before savings. Confirm twice.",
             "warn",
           ),
         );
@@ -1884,6 +2015,7 @@
         count += d.quantity;
         total += d.price*d.quantity;
       }
+      if (basket.offers_enabled) total-=saving(total);
       el("cartToggle").textContent="Cart ₹"+total;
       el("cartDock").hidden = !count || !el("talk").hidden;
       el("dockCount").textContent = count+" item"+(count===1?"":"s")+" · ₹"+total;
@@ -1935,6 +2067,139 @@
         syncControls();
       }
     }
+    let places = new Map(), originLabel="", offers=[];
+    const drawings = {
+      pin:'M5 10a7 7 0 1 1 14 0q0 5-7 12Q5 15 5 10M15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
+      shop:'M3 10l2-6h14l2 6q-2 4-5 0-4 4-8 0-3 4-5 0M5 13v7h14v-7M10 20v-5h4v5M9 4l-1 6m7-6 1 6',
+      ticket:'M2 6h20v4a2 2 0 0 0 0 4v4H2v-4a2 2 0 0 0 0-4ZM9 15l6-6M9 9h.1M15 15h.1',
+      guide:'M4 7Q4 4 7 4h5v16H7q-3 0-3 2ZM20 7q0-3-3-3h-5v16h5q3 0 3 2ZM7 9h2m6 0h2M7 13h2m6 0h2',
+      bag:'M4 7h16l1 14H3ZM8 10V6a4 4 0 0 1 8 0v4M9 15l2 2 4-4',
+      track:'M3 4h12v13H8m-4 0H2m13-9h4l3 5v4h-2m-5 0h1M8 18a2 2 0 1 1-4 0 2 2 0 1 1 4 0m12 0a2 2 0 1 1-4 0 2 2 0 1 1 4 0M2 9h7M2 13h5',
+      close:'M6 6l12 12M18 6 6 18',
+      chat:'M3 5h18v13H9l-5 4v-4H3ZM7 11h.1m4.9 0h.1m4.9 0h.1',
+    };
+    function picto(type) {
+      const span=node("span","","picto");
+      span.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" class="ico"><path d="'+drawings[type]+'"/></svg>';
+      return span;
+    }
+    function panel(title, description) {
+      const modal=el("infoPanel"), head=node("div","","row spread");
+      const close=btn("Close",()=>modal.close(),"outline");
+      head.append(node("h2",title),close);
+      modal.replaceChildren(head,node("p",description,"intro"));
+      if(!modal.open) modal.showModal();
+      modal.scrollTop=0;
+      return modal;
+    }
+    function action(icon,title,copy,fn){
+      const line=btn("",fn,"guideLine"), words=node("span");
+      words.append(node("strong",title),node("small",copy));
+      line.append(picto(icon),words,node("span","›"));
+      return line;
+    }
+    function showGuide(){
+      const m=panel("Your first order","Choose any step to try it. This is a demo with no real payment or delivery.");
+      const go=fn=>()=>{m.close();fn()};
+      m.append(
+        action("pin","1. Set your preferences","Choose city, diet, allergies and budget. Saving resets your cart.",go(()=>account("profile"))),
+        action("chat","2. Ask or speak","Try “Dosa under ₹350 without peanuts”. Alt + M starts the mic.",go(()=>{home();el("text").focus()})),
+        action("shop","3. Explore a kitchen","Tap a restaurant name for hours, location and menu. Add with + and remove with −.",go(()=>tab(true))),
+        action("ticket","4. Check savings","Turn on demo offers in the cart. Only the best eligible discount applies.",showOffers),
+        action("bag","5. Review, then say yes","Check the total and allergens. Above budget or ₹2,000, confirm twice.",go(viewBag)),
+        action("track","6. Follow the delivery","Track the simulated order or cancel before preparation starts.",go(()=>ask("track order"))),
+      );
+    }
+    function viewBag(){
+      if(matchMedia("(max-width:960px)").matches) el("cartToggle").click();
+      el("side").scrollIntoView({block:"nearest"});
+      (el("totals").querySelector("button.primary") || el("lines").querySelector("button"))?.focus({preventScroll:true});
+    }
+    function saving(sum){
+      return Math.max(0,...offers.filter(([min])=>sum>=min).map(([,amount])=>amount));
+    }
+    function showOffers(){
+      const m=panel("Twiggy demo offers","All kitchens • One discount per order. The best eligible saving updates as you edit your cart.");
+      for(const [min,amount] of offers) {
+        const gap=Math.max(0,min-(basket.subtotal||0));
+        const line=node("div","","voucher");
+        line.append(picto("ticket"),node("strong","₹"+amount+" off ₹"+min+"+"),node("small",gap?"₹"+gap+" to go":"Eligible"));
+        m.append(line);
+      }
+      m.append(node("p","Your budget and extra confirmation checks use the amount before discounts.","intro"));
+      if (basket.items.length) m.append(btn(basket.offers_enabled?"Remove offers":"Enable best offer",()=>{m.close();toggleOffer()},"wide primary"));
+      else m.append(btn("Find a meal",()=>{m.close();tab(true)},"wide primary"));
+    }
+    async function toggleOffer(){
+      if(busy || pending) return notice("Finish updating your cart first.");
+      busy=true;
+      try {
+        const updated=await api("offers",{enabled:!basket.offers_enabled,expected_cart:Object.fromEntries(basket.items.map(d=>[d.id,d.quantity]))});
+        ticket=null; extra=false;
+        document.querySelectorAll(".decision").forEach(e=>e.remove());
+        drawCart(updated);
+        notice(updated.offers_enabled ? (updated.discount ? "You saved ₹"+updated.discount+" · Review your new total" : "Offers enabled for this cart") : "Offers removed");
+      }catch(e){ notice(e.message); await refresh().catch(()=>{}); }
+      finally{busy=false}
+    }
+    function bill(host,q){
+      if(!q.discount) return;
+      for (const [label,value] of [["Subtotal","₹"+q.subtotal],["Demo savings","−₹"+q.discount]]) {
+        const row=node("div","","row spread billLine");
+        row.append(node("span",label),node("strong",value));
+        host.append(row);
+      }
+    }
+    function distanceText(x){
+      return x.distance_km.toFixed(1)+" km";
+    }
+    function placeCard(x) {
+      const block=node("section","","placeCard");
+      const map=node("a","Map ↗","mapLink");
+      map.href="https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(x.lat+","+x.lng);
+      map.target="_blank"; map.rel="noopener noreferrer";
+      map.setAttribute("aria-label","Open map pin for "+x.name+" in Google Maps");
+      const top=node("div","","placeHead"),info=node("div");
+      info.append(node("strong",x.name+"  ★ "+x.rating.toFixed(1)),node("small",x.cuisine+" · "+x.city+" · "+distanceText(x)));
+      top.append(picto("shop"),info,map);
+      const tags=node("div","","placeTags");
+      tags.append(node("span",(x.is_open?"Open":"Closed")+" · "+x.open_hours),node("span",x.count?"₹"+x.lowest+"–₹"+x.highest:"No eligible dishes"),node("span","₹".repeat(x.price_band)+" · price band"));
+      block.append(top,tags);
+      if(x.highlights.length) block.append(node("p","Top-rated for your profile · "+x.highlights.join(", ")));
+      block.append(node("small","Demo pin "+x.lat.toFixed(5)+", "+x.lng.toFixed(5)+" · Straight-line distance from "+originLabel+"."),
+        btn("See demo offers →",showOffers,"link"));
+      return block;
+    }
+    function aboutPlace(id){
+      const x=places.get(id);
+      if(!x) return;
+      const m=panel("Kitchen details","Ratings, opening status and coordinates come from the demo catalogue.");
+      m.append(placeCard(x));
+      if(x.is_open && x.count) m.append(btn("Explore "+x.count+" dishes →",()=>{m.close();el("dishView")?.close();openKitchen(id)},"primary wide"));
+    }
+    function showNearby(){
+      const m=panel("Kitchens in "+p.city,"Open kitchens first, sorted by distance from "+originLabel+". Select one for its map and menu.");
+      for (const x of places.values()) {
+        m.append(action("shop",x.name+" · ★ "+x.rating.toFixed(1),
+          distanceText(x)+" · "+x.cuisine+" · "+(!x.is_open?"Closed":x.count?"From ₹"+x.lowest:"No profile match"),()=>aboutPlace(x.id)));
+      }
+    }
+    function locationButton(d){
+      const x=places.get(d.restaurant_id);
+      if (!x) return node("span");
+      const b=btn(x.city+" · "+distanceText(x),()=>aboutPlace(x.id),"pinBtn");
+      b.prepend(picto("pin"));
+      b.setAttribute("aria-label","Location and details for "+x.name+", "+distanceText(x)+" from "+originLabel);
+      return b;
+    }
+    function buildShortcuts(){
+      for(const [icon,label,fn] of [["pin","Nearby",showNearby],["ticket","Offers",showOffers],["guide","How to order",showGuide]]) {
+        const b=btn(label,fn);
+        b.prepend(picto(icon));
+        el("shortcuts").append(b);
+      }
+    }
+
     function kitchen(d, clickable=false) {
       const part=node("div","","kitchen");
       part.append(node("span",d.restaurant_name || d.restaurant_id),
@@ -1962,7 +2227,7 @@
       footer.append(controls(d),submit);
       view.append(
         head,
-        photo(d),
+        photo(d),locationButton(d),
         node(
           "small",
           "Dish ★ " +
@@ -2008,14 +2273,15 @@
         );
         box.append(line,kitchen(d),dishScore(d));
       }
+      bill(box,q);
       const total = node("div", "", "row spread");
       total.append(node("b", "Total"), node("strong", "₹" + q.total));
       box.append(total, node("small", q.eta_minutes + " min · " + q.address));
       if (q.over_budget)
         box.append(node("p", "Above your ₹" + q.budget + " budget."));
-      if (q.total > 2000)
+      if (q.subtotal > 2000)
         box.append(
-          node("p", "Above ₹2,000. A second confirmation is required."),
+          node("p", "Above ₹2,000 before savings. A second confirmation is required."),
         );
       box.append(
         node("small", "Say yes to confirm or tell me what to change."),
@@ -2043,7 +2309,7 @@
       const art=photo(d);
       art.append(dishScore(d));
       const open=btn(d.name,()=>inspectDish(d,restaurant),"dishName");
-      copy.append(open,kitchen(d,true),node("small",details(d)),top);
+      copy.append(open,kitchen(d,true),locationButton(d),node("small",details(d)),top);
       row.append(art,copy);
       row.onclick=e=>{if(!e.target.closest("button,.stepper")) inspectDish(d,restaurant);};
       return row;
@@ -2079,7 +2345,8 @@
         const x = m.restaurant, title = node("div","","menuTitle");
         const heading = node("h2",x.name+" · ★ "+x.rating.toFixed(1));
         heading.tabIndex = -1;
-        title.append(heading,node("small",x.cuisine+" · "+m.dishes.length+" dishes for your profile · search filters cleared"));
+        heading.className="srOnly";
+        title.append(heading,placeCard(places.get(x.id)),node("small",m.dishes.length+" dishes for your profile · search filters cleared"));
         root.replaceChildren(title);
         summary.replaceChildren(btn(fromHome ? "← Home picks" : "← Results",fromHome ? home : search));
         el("sort").disabled = true;
@@ -2117,7 +2384,7 @@
           max_price: +val("price") || null,
           max_eta: +val("eta") || null,
           min_rating: +val("rating"),
-          sort_by: val("sort"),
+          sort_by: val("sort")==="near" ? "price" : val("sort"),
         };
         let r = await tool("search_restaurants", args);
         if (id !== revision) return;
@@ -2130,6 +2397,7 @@
               "No matches. Try a different dish or adjust the filters.",
             ),
           );
+        if(val("sort")==="near") r.restaurants.sort((a,b)=>a.best_dish.distance_km-b.best_dish.distance_km);
         for (let x of r.restaurants) {
           let box = node("div", "", "item"),
             head = node("div", "", "row spread");
@@ -2293,7 +2561,7 @@
           let actions = node("div", "", "row decision");
           actions.append(
             btn(
-              extra ? "Yes, approve total" : (result.preview?.over_budget || result.preview?.total > 2000 ? "Review higher total" : "Yes, place order"),
+              extra ? "Yes, approve total" : (result.preview?.over_budget || result.preview?.subtotal > 2000 ? "Review higher total" : "Yes, place order"),
               () => ask("yes"),
               "primary",
             ),
@@ -2663,7 +2931,7 @@
           let found = await tool("search_restaurants", {
             query,
             dish_only: true,
-            max_price: p.budget - basket.total,
+            max_price: p.budget - basket.subtotal,
             limit: 1,
           });
           let d = found.restaurants[0]?.best_dish;
@@ -2790,7 +3058,14 @@
         chip.insertAdjacentHTML("afterbegin", svg);
         el("ideas").append(chip);
       }
-      const [, matches] = await Promise.all([refresh(), tool("search_restaurants", {max_price:p.budget})]);
+      const [cart, matches, discovery] = await Promise.all([tool("view_cart"), tool("search_restaurants", {max_price:p.budget}),api("discover")]);
+      places = new Map(discovery.places.map(x=>[x.id,x]));
+      offers=discovery.offers;
+      originLabel=discovery.origin;
+      drawCart(cart);
+      buildShortcuts();
+      el("dealHeadline").textContent="Save up to ₹"+offers.at(-1)[1]+" · Demo";
+      el("dealText").textContent=offers.map(([min,amount])=>"₹"+amount+" off ₹"+min+"+").join("  /  ");
       const picks = el("picks"),
         cards = node("div");
       cards.id = "cards";
@@ -2844,7 +3119,7 @@
         body.append(
           diet,
           node("h3", d.name),
-          kitchen(d,true),
+          kitchen(d,true),locationButton(d),
           node(
             "small",
             d.allergens.length

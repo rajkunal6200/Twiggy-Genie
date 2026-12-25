@@ -6,7 +6,7 @@ from pydantic import BaseModel, Field
 import httpx
 import model
 from commerce import (
-    centres,
+    centres, distance, menus, OFFERS, restrictions,
     restaurants,
     dishes,
     safe,
@@ -333,6 +333,47 @@ def group_edit(data: Contribution):
             return dict(added=d.name, quantity=data.quantity)
         finally:
             user.reset(token)
+
+
+@app.get("/api/discover")
+def discover():
+    """Only expose trusted fields and profile-compatible menu statistics."""
+    with tx(readonly=True) as c:
+        profile, _ = state(c)
+    places = []
+    for r in restaurants.values():
+        if r.city != profile.city:
+            continue
+        eligible = [d for d in menus[r.id] if safe(d, profile)]
+        top = sorted(eligible, key=lambda d: (-d.rating, d.price))
+        places.append(dict(
+            **r.model_dump(),
+            distance_km=round(distance(r, profile), 1),
+            count=len(eligible),
+            lowest=min((d.price for d in eligible), default=None),
+            highest=max((d.price for d in eligible), default=None),
+            highlights=list(dict.fromkeys(d.name.split(" (")[0] for d in top))[:3],
+        ))
+    return dict(places=sorted(places, key=lambda x: (not x["is_open"], x["distance_km"])),
+                origin="city centre" if profile.lat is None else "delivery coordinates",
+                offers=OFFERS)
+
+
+class OfferChoice(BaseModel):
+    enabled: bool
+    expected_cart: dict[str, int]
+
+
+@app.post("/api/offers")
+def apply_offer(choice: OfferChoice):
+    with tx() as c:
+        profile, bag = state(c)
+        if not bag or choice.expected_cart != bag:
+            raise HTTPException(409, "Cart changed. Check the items and try again.")
+        rules = restrictions(c)
+        rules["offers_enabled"] = choice.enabled
+        c.execute("update users set rules=? where id=?", (json.dumps(rules), user.get()))
+        return save_cart(c, profile, bag)
 
 
 @app.post("/api/clear")

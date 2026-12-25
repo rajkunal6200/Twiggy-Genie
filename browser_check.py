@@ -192,3 +192,27 @@ with sync_playwright() as a:
         assert page.locator("#count").text_content()=="0 items"
         assert not errors, errors
         print("Delayed taps, restaurant menu, dialog and remove-to-zero passed",width)
+    for width in (360, 1024):
+        p = b.new_page(viewport=dict(width=width,height=800))
+        p.set_default_timeout(6000)
+        p.goto(sys.argv[1] if len(sys.argv)>1 else "http://127.0.0.1:8000")
+        p.click("#shortcuts button:has-text('How to order')")
+        assert p.locator("#infoPanel .guideLine").count()==6
+        p.click("#infoPanel .guideLine:nth-of-type(4)")
+        assert p.locator(".voucher").count()==2
+        p.keyboard.press("Escape")
+        p.click("#shortcuts button:has-text('Nearby')")
+        p.locator("#infoPanel .guideLine").first.click()
+        assert "google.com/maps/search/" in p.locator("#infoPanel .mapLink").get_attribute("href")
+        assert p.evaluate("document.getElementById('infoPanel').scrollWidth<=document.getElementById('infoPanel').clientWidth")
+        p.click("#infoPanel .primary")
+        p.wait_for_selector("#results .placeCard")
+        p.evaluate("async()=>{await tool('add_to_cart',{dish_id:'D0001'});await refresh()}")
+        if width<960:
+            p.click("#cartDock")
+        p.click("#totals .promo")
+        p.wait_for_function("basket.discount===20 && basket.total===323")
+        p.click("#totals .primary")
+        p.wait_for_selector("text=Yes, place order")
+        assert p.evaluate("ticket != null")
+        print("Guide, kitchen, map link and savings passed",width)

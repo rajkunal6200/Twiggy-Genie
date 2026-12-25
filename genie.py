@@ -25,9 +25,11 @@ async def respond(text, ticket, extra, emit):
         q = await call("preview_order")
         lines = ", ".join(f"{d['quantity']} × {d['name']}" for d in q["items"])
         await emit(dict(delta=lines + " · "))
-        warning = " Above your budget." if q["over_budget"] else ""
-        if q["total"] > 2000:
-            warning += " Above ₹2,000. I’ll ask twice."
+        warning = " Before offers, above your budget." if q["over_budget"] else ""
+        if q["subtotal"] > 2000:
+            warning += " Before offers, above ₹2,000. I’ll ask twice."
+        if q["discount"]:
+            warning += f" Includes ₹{q['discount']} demo savings."
         return reply(
             f"{lines} · ₹{q['total']} · {q['eta_minutes']} min to {q['address']}.{warning} Place this order? Say yes to confirm.",
             "preview",
@@ -290,7 +292,7 @@ async def respond(text, ticket, extra, emit):
                 n = 0
             if n is None or n > 100:
                 return reply("How many servings should I keep?")
-            revised = basket["total"] + (n - old["quantity"]) * old["price"]
+            revised = basket["subtotal"] + (n - old["quantity"]) * old["price"]
             if maximum is not None and revised > maximum:
                 return reply(
                     f"That would cost ₹{revised}, above your ₹{maximum} limit. Cart unchanged. How many should I keep?"
@@ -312,7 +314,7 @@ async def respond(text, ticket, extra, emit):
         opts["max_spice"] = old["spice_level"] - 1 if old else 2
     elif re.search("spicy|teekha|tikha", t):
         opts["min_spice"] = 4
-    balance = basket["total"] - (old["price"] * old["quantity"] if old else 0)
+    balance = basket["subtotal"] - (old["price"] * old["quantity"] if old else 0)
     parts = [
         x.strip()
         for x in re.split(r"\s+(?:and|aur|plus|along with)\s+|[,+]", t)

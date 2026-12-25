@@ -76,7 +76,7 @@ python smoke.py http://127.0.0.1:8000
 python evals.py http://127.0.0.1:8000
 ```
 
-The unit suite passed 25 tests. The official Streamable HTTP client initialized, inspected typed schemas and exercised all eight tools. Chromium checks at 1340×850 and 390×844 covered guest ordering, quantity edits, confirmation, browsing and cart updates. Additional checks at widths of 360, 768 and 1440 pixels cover delayed searches, sorting, dish details and rapid cart edits. To repeat those browser checks install Playwright separately with `pip install playwright`, run `python -m playwright install chromium`, then `python browser_check.py`.
+The unit suite passed 27 tests. The official Streamable HTTP client initialized, inspected typed schemas and exercised all eight tools. Chromium checks at 1340×850 and 390×844 covered guest ordering, quantity edits, confirmation, browsing and cart updates. Additional checks at widths of 360, 768 and 1440 pixels cover delayed searches, sorting, dish details and rapid cart edits. To repeat those browser checks install Playwright separately with `pip install playwright`, run `python -m playwright install chromium`, then `python browser_check.py`.
 
 Local HTTP run with SQLite and deterministic fallback ranking on the supplied 40 cases (including repeated prompts with different profiles), recorded in eval-results.txt:
 
@@ -125,3 +125,8 @@ Dataset from the [official archive](https://d2ufls9ug2ki79.cloudfront.net/upload
 - **M6** — Inspect eval-results.txt and the independent seed checks in evals.py. The five strict misses are described above.
 - **G1–G3** — Watch the trace, approve a small order and follow the live status. “Like my usual” suggests a related dish from another listing when available. “My usual” repeats the basket.
 - **Bonus** — Try “do dosa aur ek idli 850 ke andar”, open an invite in another browser, and try the weather and microphone controls. Speech support depends on browser permissions. Check ARCHITECTURE.md for the timed walkthrough.
+
+### Exploring the demo
+Use **Nearby** or tap a city and distance on a dish. Each kitchen shows cuisine, rating, listed hours, opening status, price range and top dishes. **Map** opens the synthetic dataset coordinates in Google Maps. Distances are straight-line estimates from the city centre or supplied delivery coordinates. No verified street addresses are available. **How to order** has six interactive steps with icons.
+
+**Offers** are optional demo discounts created for this project. Enable them in the cart for ₹20 off ₹299 or ₹50 off ₹599. Only the highest eligible discount applies. Changing an offer requires a fresh preview. Budget and ₹2,000 checks use the subtotal before savings.
