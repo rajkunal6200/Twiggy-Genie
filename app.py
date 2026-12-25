@@ -35,7 +35,7 @@ async def lifespan(app):
 
 
 app = FastAPI(lifespan=lifespan)
-assets = {"chilli.webp", "genie.webp", "paneer.webp", "dishes.webp"}
+assets = {"chilli.webp", "genie.webp", "paneer.webp", "dishes.webp", "specials.webp"}
 public = {"/", "/api/signup", "/api/login", "/api/eval/token"}
 
 

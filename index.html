@@ -1224,6 +1224,74 @@
     body.contrast small{font-size:15px}
     body.contrast :focus-visible{outline:4px solid #005cdc!important}
     @media(max-width:650px){#moods{grid-template-columns:1fr 1fr}#moods button{padding:10px}.moodTop{font-size:14px}.voiceOpen{font-size:13px}#talk>.row{flex-wrap:wrap}}
+    .kitchen{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:13px;font-weight:600;line-height:1.4;color:#60515a}
+    .kScore,.dScore{font-size:12px;line-height:1.35;border-radius:8px;padding:3px 7px;white-space:nowrap;font-weight:750}
+    .kScore{background:#e5f5e8;color:#105f3a}
+    .dScore{display:inline-block;color:#7d4305;background:#fff1d3}
+    .photo .dScore{position:absolute;right:10px;bottom:10px;color:#512803;background:#fff9ed;box-shadow:0 2px 9px #3210001c;padding:5px 9px}
+    #lines .dScore{margin-top:6px}
+    .pickInfo .row,.menuDish .spread{flex-wrap:wrap;gap:6px}
+    .stepper{display:inline-flex;align-items:center;flex-shrink:0;gap:0;border-radius:13px;transition:background .16s,box-shadow .16s}
+    .stepper.filled{background:#ad3009;color:white;box-shadow:0 4px 10px #be440f26}
+    .stepper.syncing{box-shadow:0 0 0 3px #ffc49f}
+    .stepper b{min-width:22px;text-align:center;font-size:15px;font-variant-numeric:tabular-nums}
+    .stepper button,#results .stepper button,#dishView .stepper button{height:42px;min-width:40px;border:0;color:inherit;font-weight:750;font-size:21px;padding:0;touch-action:manipulation}
+    .stepper button:hover,#results .stepper button:hover{background:#ffffff24}
+    .stepper button:active,#results .stepper button:active{transform:scale(.87)}
+    .stepper button:first-child,#results .stepper button:first-child,#dishView .stepper button:first-child{width:auto;min-width:94px;color:#b32c04;font-size:15px;border:1px solid #ffbc98;background:#fff5ee}
+    .stepper button:first-child:hover,#results .stepper button:first-child:hover{background:#b32c04;color:white}
+    .stepper button:disabled{opacity:.6}
+    #notice{pointer-events:none;width:max-content;max-width:90%;text-align:center}
+    #cartDock{display:none}
+    #results{grid-template-columns:repeat(auto-fit,minmax(min(248px,100%),1fr));gap:16px}
+    #results .kitchenCard,#results>.menuDish{overflow:hidden;display:flex;flex-direction:column;padding:0;background:white;border:1px solid #ede3dc;border-radius:20px;box-shadow:0 5px 16px #47230d08;transition:box-shadow .18s}
+    #results .kitchenCard:hover,#results>.menuDish:hover{box-shadow:0 7px 20px #60351f18}
+    .kitchenCard>.row{padding:11px 14px;gap:4px}
+    .kitchenCard .outline{padding:8px 10px;color:#8a320c;background:#fff4e9;border:0}
+    .cuisineTag{font-size:13px;color:#604455}
+    .menuDish{display:flex;flex-direction:column;padding:0;flex:1;cursor:pointer}
+    .menuDish .photo{height:155px;flex-shrink:0}
+    .menuDish .dishCopy{padding:14px;display:flex;flex-direction:column;align-items:flex-start;gap:6px}
+    .menuDish .row{width:100%;margin-top:auto!important;padding-top:7px}
+    .menuDish .row strong{font-size:19px}
+    #results .dishCopy button.dishName,.menuDish .dishName{padding:0;font-size:17px;white-space:normal;text-align:left;justify-content:flex-start}
+    .menuDish small{line-height:1.45;color:#695d62}
+    .menuDish .photo:before,.pick .photo:before{transition:transform .3s}
+    @media(hover:hover){.menuDish:hover .photo:before,.pick:hover .photo:before{transform:translateY(-50%) scale(1.045)}}
+    .photo.special:before{background-image:url('/specials.webp')}
+    .photo.generic{background:radial-gradient(circle at 70% 10%,#ffc88d,transparent 58%),linear-gradient(120deg,#fee7bc,#ffb996)}
+    .receipt .kitchen{margin-bottom:4px}
+    .receipt .dScore{margin-bottom:12px}
+    .menuTitle{padding:12px 0}
+    #moods small{display:block}
+    body.contrast .kitchen{color:#111}
+    #dishView .primary:disabled{background:#e9ded8;color:#6a544d}
+    @media(max-width:960px){
+      #cartDock:not([hidden]){position:fixed;bottom:max(12px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(92%,500px);display:flex;justify-content:space-between;background:#145a40;color:white;box-shadow:0 6px 26px #0432223b;border-radius:17px;z-index:4;padding:17px 20px;font-size:15px}
+      body:has(#cartDock:not([hidden])) main{padding-bottom:98px}
+      #notice{bottom:85px}
+      aside.open{overflow:auto}
+    }
+    @media(max-width:600px){
+      .pickInfo{gap:6px;padding:11px}
+      .pickInfo .kitchen{font-size:12px;gap:3px}
+      .pickInfo .row{display:grid;grid-template-columns:1fr;width:100%}
+      .pickInfo .stepper,.pickInfo .stepper button:first-child{width:100%;justify-content:space-between}
+      .pickInfo .stepper button:first-child{justify-content:center}
+      .pickInfo .stepper button{flex:1}
+      .photo .dScore{font-size:11px;bottom:7px;right:7px;padding:4px 7px}
+      .pick .photo{aspect-ratio:1.38}
+      .menuDish .photo{height:145px}
+      #results{gap:15px}
+      .stepper button,#results .stepper button{min-width:38px;height:44px}
+    }
+    #summary{scroll-margin-top:120px}
+    #results button.kitchenLink,button.kitchenLink{background:transparent;color:#663252;white-space:normal;font-size:13px;font-weight:700;padding:4px 0;text-align:left}
+    button.kitchenLink:hover{text-decoration:underline}
+    .stepper button{scroll-margin-block:110px;transition:transform .15s}
+    .stepper.filled b{animation:pop .18s ease-out}
+    @keyframes pop{from{transform:scale(.75)}to{transform:scale(1)}}
+    @media(max-width:600px){.kitchen button.kitchenLink{font-size:12px}}
   </style>
   <button class="skip" onclick="document.getElementById('audioPanel').showModal()">Voice and accessibility settings</button>
   <button class="skip" onclick="home();document.getElementById('text').focus()">Skip to ordering</button>
@@ -1275,6 +1343,7 @@
       </button>
     </nav>
   </header>
+  <button id="cartDock" hidden onclick="el('cartToggle').click();el('closeCart').focus()"><span id="dockCount"></span><span id="dockAction"></span></button>
   <div id="shade" hidden onclick="closeSide()"></div>
   <main>
     <section class="panel">
@@ -1380,7 +1449,7 @@
               min="1"
               placeholder="Any" /></label
           ><label
-            >Rating<select id="rating">
+            >Kitchen ★<select id="rating" aria-label="Minimum restaurant rating">
               <option value="0">Any</option>
               <option>4</option>
               <option>4.5</option>
@@ -1622,22 +1691,24 @@
       el("resume").hidden = !el("log").childElementCount;
       tab(false);
       el("talk").hidden = true;
+      if (basket.items) syncControls();
       el("landing").hidden = false;
       el("composerHome").append(el("compose"));
       el("picks").hidden = false;
       window.scrollTo(0, 0);
     }
-    function tab(menu) {
+    function tab(menu, loadResults=true) {
       closeSide();
       el("browse").hidden = !menu;
       el("talk").hidden = menu;
+      if (basket.items) syncControls();
       el("landing").hidden = true;
       if (!menu) el("talk").append(el("compose"));
       window.scrollTo(0, 0);
       el("compose").hidden = menu;
       el("menuTab").classList.toggle("active", menu);
       el("chatTab").classList.toggle("active", !menu);
-      if (menu) search();
+      if (menu && loadResults) search();
     }
     function account(kind) {
       mode = kind;
@@ -1724,7 +1795,10 @@
       drawCart(await tool("view_cart"));
     }
     function drawCart(cart) {
+      const focus = document.activeElement.closest("#lines .stepper");
+      const direction = document.activeElement.classList.contains("down") ? ".down" : ".up";
       basket = cart;
+      syncControls();
       let a = el("lines"),
         b = el("totals"),
         n = basket.items.reduce((s, d) => s + d.quantity, 0);
@@ -1736,27 +1810,22 @@
         a.innerHTML =
           '<div class="empty"><svg viewBox="0 0 118 100" aria-hidden="true"><ellipse cx="59" cy="91" rx="41" ry="5" fill="#fff0df"/><g stroke="#6b2c11" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round"><path fill="#8fba59" d="M33 52Q1 28 26 27Q23 6 41 22L54 45Z"/><path fill="none" d="M29 29L41 44"/><g transform="rotate(24 77 41)"><rect x="68" y="5" width="18" height="59" rx="9" fill="#ffbd5a"/><path d="M69 18L76 20M69 26L76 28M69 34L76 36"/></g><path fill="#ff7741" d="M30 37H88L92 85Q92 90 86 90H30Q25 90 26 85Z"/><path fill="#ffad68" d="M30 37H39L37 90H30Q25 90 26 85Z"/><path fill="none" d="M45 46V36A14 14 0 1 1 73 36V46M51 63Q54 58 57 63M68 63Q71 58 74 63M58 70Q63 76 68 70"/></g><path fill="#fa722f" d="M9 50L12 57L19 60L12 63L9 70L6 63L0 60L6 57ZM105 28L108 36L116 39L108 42L105 50L102 42L94 39L102 36Z"/></svg><h3>Your cart is empty</h3><p class="muted">Ask Genie for a recommendation or pick a dish below.</p></div>';
         a.firstChild.append(btn("Browse menus →", () => tab(true), "link"));
+        if (focus) a.querySelector("button").focus({preventScroll:true});
         return;
       }
       for (let d of basket.items) {
         let box = node("div", "", "item"),
           row = node("div", "", "row spread"),
-          q = node("div", "", "row qty");
-        q.append(
-          btn("−", () => change(d, -1)),
-          node("b", d.quantity),
-          btn("+", () => change(d, 1)),
-        );
-        q.firstChild.setAttribute("aria-label","Remove one "+d.name);
-        q.lastChild.setAttribute("aria-label","Add one "+d.name);
+          q = controls(d);
         row.append(q, node("strong", "₹" + d.price * d.quantity));
         let info = node("div", "", "dishCopy");
-        info.append(node("b", d.name), node("small", details(d)));
+        info.append(node("b",d.name),kitchen(d),dishScore(d),node("small",details(d)));
         let title = node("div", "", "row");
         title.append(photo(d, true), info);
         box.append(title, row);
         a.append(box);
       }
+      if (focus) (a.querySelector('[data-dish="'+focus.dataset.dish+'"] '+direction) || a.querySelector(".down"))?.focus({preventScroll:true});
       b.append(
         node("h2", "₹" + basket.total + " · " + basket.eta_minutes + " min"),
       );
@@ -1775,80 +1844,129 @@
         btn("Clear cart", clearCart, "wide"),
       );
     }
+    // The server snapshot remains authoritative. Each dish has at most one
+    // unsent target. While a write is in flight, newer taps replace its target.
+    const targets = new Map();
     let edits = Promise.resolve(), pending = 0;
-    function change(d, delta, amount = 1) {
+    function quantity(id) {
+      return targets.get(id)?.quantity ?? basket.items?.find(x => x.id === id)?.quantity ?? 0;
+    }
+    function controls(d, style="accent") {
+      const wrap = node("div","","qty stepper");
+      wrap.dataset.dish = d.id;
+      const add = btn("+ Add", () => change(d,1),style);
+      const minus = btn("−", () => change(d,-1),"down");
+      const more = btn("+", () => change(d,1),"up");
+      add.setAttribute("aria-label","Add "+d.name+" from "+d.restaurant_name);
+      minus.setAttribute("aria-label","Remove one "+d.name);
+      more.setAttribute("aria-label","Add one "+d.name);
+      wrap.append(add,minus,node("b"),more);
+      wrap.paint = () => {
+        const n = quantity(d.id);
+        const focused = wrap.contains(document.activeElement);
+        add.hidden = n > 0;
+        minus.hidden = more.hidden = wrap.children[2].hidden = !n;
+        more.disabled = n >= 100;
+        wrap.classList.toggle("filled",n > 0);
+        wrap.classList.toggle("syncing",targets.has(d.id));
+        wrap.children[2].textContent = n;
+        if (focused && document.activeElement.hidden) (n ? more : add).focus({preventScroll:true});
+      };
+      wrap.paint();
+      return wrap;
+    }
+    function syncControls() {
+      document.querySelectorAll(".stepper").forEach(w => w.paint());
+      const bag = new Map(basket.items.map(d=>[d.id,d]));
+      for (const [id,x] of targets) bag.set(id,x);
+      let total=0, count=0;
+      for (const d of bag.values()) {
+        count += d.quantity;
+        total += d.price*d.quantity;
+      }
+      el("cartToggle").textContent="Cart ₹"+total;
+      el("cartDock").hidden = !count || !el("talk").hidden;
+      el("dockCount").textContent = count+" item"+(count===1?"":"s")+" · ₹"+total;
+      el("dockAction").textContent = pending ? "Updating…" : "View cart →";
+      const review = el("reviewDish");
+      if (review) {
+        const n=quantity(review.dataset.dish);
+        review.disabled = !n || Boolean(pending);
+        review.textContent = n ? "Review cart · ₹"+total : "Add to start";
+      }
+    }
+    function change(d,delta) {
       if (busy) return notice("Please wait for Genie to finish.");
-      pending++;
-      edits = edits.then(async () => {
-        const setting = delta != null;
-        const current = basket.items.find(x => x.id === d.id)?.quantity || 0;
-        if (setting && !current) return;
-        try {
-          const updated = await tool("add_to_cart", {
-            dish_id: d.id,
-            quantity: setting ? current + delta : amount,
-            mode: setting ? "set" : "add",
-            ...(setting && {expected_cart:Object.fromEntries(basket.items.map(x => [x.id,x.quantity]))}),
-          });
-          ticket = null;
-          extra = false;
-          document.querySelectorAll(".decision").forEach(e => e.remove());
-          drawCart(updated);
-          if (setting) {
-            const fresh = [...el("lines").querySelectorAll(".qty")][updated.items.findIndex(x => x.id===d.id)];
-            (fresh?.querySelector(delta>0 ? "button:last-child" : "button:first-child") || el("lines").querySelector("button"))?.focus({preventScroll:true});
-            announce(cartText());
-          }
-          if (delta === undefined) notice("Added " + d.name + " · Cart ₹" + updated.total);
-          return true;
-        } catch (e) {
-          notice(e.message);
-          await refresh().catch(() => notice("Check your connection and reload to verify your cart."));
+      const n = quantity(d.id)+delta;
+      if (n<0 || n>100) return;
+      targets.set(d.id,{...d,quantity:n});
+      ticket=null;
+      extra=false;
+      document.querySelectorAll(".decision").forEach(e=>e.remove());
+      if (!pending) {
+        pending=1;
+        edits = flushCart();
+      }
+      syncControls();
+    }
+    async function flushCart() {
+      await new Promise(resolve=>setTimeout(resolve,85));
+      try {
+        while (targets.size) {
+          const [id,target] = targets.entries().next().value;
+          const before = Object.fromEntries(basket.items.map(x=>[x.id,x.quantity]));
+          const updated = (before[id] || 0) === target.quantity ? basket :
+            await tool("add_to_cart",{dish_id:id,quantity:target.quantity,mode:"set",expected_cart:before});
+          basket=updated;
+          if (targets.get(id)===target) targets.delete(id);
+          syncControls();
         }
-      }).finally(() => pending--);
-      return edits;
+        drawCart(basket);
+        announce(cartText());
+      } catch(e) {
+        // Never replay a stale quantity over another person's group edit.
+        targets.clear();
+        el("dishView")?.close();
+        notice(e.message);
+        try { await refresh(); }
+        catch { drawCart(basket); notice("Connection lost. Reload to check your cart."); }
+      } finally {
+        pending=0;
+        syncControls();
+      }
+    }
+    function kitchen(d, clickable=false) {
+      const part=node("div","","kitchen");
+      part.append(node("span",d.restaurant_name || d.restaurant_id),
+        node("span","★ "+Number(d.restaurant_rating).toFixed(1),"kScore"));
+      part.setAttribute("aria-label","Restaurant "+d.restaurant_name+", rated "+d.restaurant_rating+" out of 5");
+      if (clickable) {
+        const open=btn(d.restaurant_name+" ›",()=>openKitchen(d.restaurant_id),"kitchenLink");
+        open.setAttribute("aria-label","Open menu for "+d.restaurant_name+", restaurant rating "+d.restaurant_rating);
+        part.firstChild.replaceWith(open);
+      }
+      part.title="Restaurant rating";
+      return part;
+    }
+    function dishScore(d) {
+      return node("span","★ "+d.rating.toFixed(1)+" · Dish","dScore");
     }
     function inspectDish(d, restaurant) {
-      const view = node("dialog"),
-        head = node("div", "", "row spread"),
-        footer = node("div", "", "row spread"),
-        qty = node("div", "", "row qty"),
-        count = node("b", "1");
-      view.id = "dishView";
+      const view=node("dialog"),head=node("div","","row spread"),footer=node("div","","row spread");
+      view.id="dishView";
       view.setAttribute("aria-label", d.name);
-      let n = 1;
-      const submit = btn(
-        "",
-        async () => {
-          submit.disabled = true;
-          view.close();
-          if (await change(d, null, n)) await ask("preview");
-        },
-        "primary",
-      );
-      const update = (delta) => {
-        n = Math.max(1, Math.min(100, n + delta));
-        count.textContent = n;
-        submit.textContent = "Add & review · ₹" + n * d.price;
-      };
-      qty.append(
-        btn("−", () => update(-1)),
-        count,
-        btn("+", () => update(1)),
-      );
-      update(0);
-      head.append(
-        node("strong", restaurant),
-        btn("Close", () => view.close(), "outline"),
-      );
-      footer.append(qty, submit);
+      const submit=btn("Review cart",()=>{view.close();ask("preview");},"primary");
+      submit.id="reviewDish";
+      submit.dataset.dish=d.id;
+      head.append(kitchen(d),btn("Close",()=>view.close(),"outline"));
+      footer.append(controls(d),submit);
       view.append(
         head,
         photo(d),
         node(
           "small",
-          "★ " +
-            d.rating +
+          "Dish ★ " +
+            d.rating.toFixed(1) +
             " · " +
             d.eta_minutes +
             " min · Spice " +
@@ -1875,6 +1993,7 @@
       );
       view.onclose = () => view.remove();
       document.body.append(view);
+      syncControls();
       view.showModal();
     }
     function receipt(box, q) {
@@ -1887,7 +2006,7 @@
           node("b", d.quantity + " × " + d.name),
           node("strong", "₹" + d.quantity * d.price),
         );
-        box.append(line);
+        box.append(line,kitchen(d),dishScore(d));
       }
       const total = node("div", "", "row spread");
       total.append(node("b", "Total"), node("strong", "₹" + q.total));
@@ -1917,13 +2036,16 @@
       let row = node("div", "", "item"),
         top = node("div", "", "row spread");
       top.append(
-        node("strong", "₹" + d.price + " · ★ " + d.rating.toFixed(1)),
-        btn("+ Add", () => change(d), "accent"),
+        node("strong", "₹" + d.price), controls(d),
       );
-      row.classList.add("row");
+      row.classList.add("menuDish");
       let copy = node("div", "", "dishCopy");
-      copy.append(btn(d.name, () => inspectDish(d, restaurant), "dishName"), node("small", details(d)), top);
-      row.append(photo(d, true), copy);
+      const art=photo(d);
+      art.append(dishScore(d));
+      const open=btn(d.name,()=>inspectDish(d,restaurant),"dishName");
+      copy.append(open,kitchen(d,true),node("small",details(d)),top);
+      row.append(art,copy);
+      row.onclick=e=>{if(!e.target.closest("button,.stepper")) inspectDish(d,restaurant);};
       return row;
     }
     let revision = 0, debounce;
@@ -1943,6 +2065,35 @@
       revision++;
       clearTimeout(debounce);
       debounce = setTimeout(search, 250);
+    }
+    async function openKitchen(id) {
+      clearTimeout(debounce);
+      const visit = ++revision, root = el("results");
+      const fromHome = !el("landing").hidden;
+      if (fromHome) tab(true,false);
+      summary.textContent = "Opening menu…";
+      root.setAttribute("aria-busy","true");
+      try {
+        const m = await tool("get_menu", {restaurant_id:id});
+        if (visit !== revision) return;
+        const x = m.restaurant, title = node("div","","menuTitle");
+        const heading = node("h2",x.name+" · ★ "+x.rating.toFixed(1));
+        heading.tabIndex = -1;
+        title.append(heading,node("small",x.cuisine+" · "+m.dishes.length+" dishes for your profile · search filters cleared"));
+        root.replaceChildren(title);
+        summary.replaceChildren(btn(fromHome ? "← Home picks" : "← Results",fromHome ? home : search));
+        el("sort").disabled = true;
+        m.dishes.forEach(d => root.append(dishRow(d,x.name)));
+        heading.focus({preventScroll:true});
+        summary.scrollIntoView({block:"start"});
+      } catch(e) {
+        if (visit === revision) {
+          summary.textContent=e.message;
+          root.replaceChildren(btn("Back to kitchens", search));
+        }
+      } finally {
+        if (visit === revision) root.removeAttribute("aria-busy");
+      }
     }
     async function search() {
       clearTimeout(debounce);
@@ -1983,33 +2134,15 @@
           let box = node("div", "", "item"),
             head = node("div", "", "row spread");
           head.append(
-            node("strong", x.name + " · ★ " + x.rating),
+            node("strong", x.cuisine, "cuisineTag"),
             btn(
               "Full menu →",
-              async () => {
-                clearTimeout(debounce);
-                const visit = ++revision;
-                summary.textContent = "Opening menu…";
-                try {
-                  let m = await tool("get_menu", { restaurant_id: x.id });
-                  if (visit !== revision) return;
-                  const title = node("div","","menuTitle");
-                  title.append(node("h2", x.name),node("small","Full profile-compatible menu · search limits cleared"));
-                  root.replaceChildren(title);
-                  summary.replaceChildren(btn("← Results", search));
-                  el("sort").disabled = true;
-                  m.dishes.forEach(d => root.append(dishRow(d, x.name)));
-                  window.scrollTo(0, 0);
-                } catch(e) {
-                  if (visit === revision) summary.textContent = e.message;
-                } finally {
-                  if (visit === revision) root.removeAttribute("aria-busy");
-                }
-              },
+              () => openKitchen(x.id),
               "outline",
             ),
           );
-          box.append(head, node("small", x.cuisine), dishRow(x.best_dish, x.name));
+          box.classList.add("kitchenCard");
+          box.append(head,dishRow(x.best_dish,x.name));
           root.append(box);
         }
       } catch (e) {
@@ -2147,7 +2280,7 @@
             info.append(
               node("div", (i+1)+" · "+choice.label+(choice.recommended?" · Genie pick":""), "tagline"),
               node("strong", choice.quantity+" × "+d.name),
-              node("small",choice.restaurant+" · ★ "+d.rating.toFixed(1)),
+              kitchen(d),dishScore(d),
               node("small",details(d))
             );
             card.append(photo(d,true),info,btn("Review ₹"+choice.total,()=>ask("choose "+(i+1)),"chooseMeal decision"));
@@ -2440,7 +2573,7 @@
             );
             top.append(node("strong", d.name + " · ₹" + d.price), add);
             box.append(
-              top,
+              top,kitchen(d),dishScore(d),
               node(
                 "small",
                 d.veg_type +
@@ -2544,7 +2677,13 @@
         box.textContent = e.message;
       }
     }
+    const specials = ["Dabeli","Rasmalai","Vada Pav","Medu Vada",
+      "Paneer Biryani","Veg Dum Biryani","Egg Biryani","Mutton Biryani",
+      "Butter Chicken","Chicken Kathi Roll","Veg Manchurian","Chole Bhature",
+      "Lemon Rice","Fruit Custard","Rava Upma","Millet Khichdi"];
     function tile(d) {
+      const extra = specials.indexOf(d.name.split(" (")[0]);
+      if (extra !== -1) return extra + 16;
       return [
         /dosa/i,
         /idli/i,
@@ -2572,8 +2711,9 @@
         pic.innerHTML =
           '<svg aria-hidden="true" class="ico" viewBox="0 0 24 24"><path d="M2 12H22C20 23 4 23 2 12M7 22H17M7 9Q4 7 7 4M12 9Q9 6 12 2M17 9Q14 7 17 4"/></svg>';
       } else {
+        if(x>=16) pic.classList.add("special");
         pic.style.setProperty("--x", 1 + 32.66 * (x % 4) + "%");
-        pic.style.setProperty("--y", 1 + 32.66 * Math.floor(x / 4) + "%");
+        pic.style.setProperty("--y", 1 + 32.66 * Math.floor((x % 16) / 4) + "%");
       }
       return pic;
     }
@@ -2683,7 +2823,7 @@
           art = photo(d),
           body = node("div", "", "pickInfo"),
           row = node("div", "", "row spread");
-        art.append(node("span", d.rating.toFixed(1), "rating"));
+        art.append(dishScore(d));
         let diet = node("div", "", "dietline");
         diet.append(
           node(
@@ -2699,12 +2839,12 @@
         );
         row.append(
           node("strong", "₹" + d.price),
-          btn("+ Add", () => change(d), "add"),
+          controls(d,"add"),
         );
         body.append(
           diet,
           node("h3", d.name),
-          node("small", r.name),
+          kitchen(d,true),
           node(
             "small",
             d.allergens.length
@@ -2716,7 +2856,7 @@
         c.tabIndex = 0;
         c.setAttribute("aria-label", "Details for " + d.name);
         c.onclick = (e) => {
-          if (!e.target.closest("button")) inspectDish(d, r.name);
+          if (!e.target.closest("button,.stepper")) inspectDish(d, r.name);
         };
         c.onkeydown = (e) => {
           if (e.target === c && e.key === "Enter") inspectDish(d, r.name);

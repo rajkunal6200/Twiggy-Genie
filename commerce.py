@@ -62,6 +62,8 @@ class Restaurant(BaseModel):
 class Dish(BaseModel):
     id: str
     restaurant_id: str
+    restaurant_name: str = ""
+    restaurant_rating: float = 0
     name: str
     price: int
     rating: float
@@ -122,7 +124,8 @@ dishes = {}
 menus = {k: [] for k in restaurants}
 for row in rows("dishes"):
     row["allergens"] = list(filter(None, row["allergens"].split(";")))
-    dish = Dish(**row)
+    kitchen = restaurants[row["restaurant_id"]]
+    dish = Dish(**row, restaurant_name=kitchen.name, restaurant_rating=kitchen.rating)
     dishes[dish.id] = dish
     menus[dish.restaurant_id].append(dish)
 

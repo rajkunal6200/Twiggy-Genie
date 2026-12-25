@@ -139,3 +139,56 @@ with sync_playwright() as a:
     page.locator("#moods button").first.click()
     page.wait_for_selector('text=Add & review')
     print("Mocked voice selection, shortcuts, accessible preview and mood passed")
+
+    for width in (390, 1280):
+        page = b.new_page(viewport={"width":width,"height":844})
+        page.set_default_timeout(7000)
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.goto(host.url)
+        page.wait_for_selector(".pick")
+        card = page.locator(".pick").first
+        dish = card.locator(".stepper").get_attribute("data-dish")
+        assert card.locator(".kScore").inner_text().startswith("★")
+        assert "Dish" in card.locator(".dScore").inner_text()
+        page.evaluate("""() => {
+          const original = window.fetch;
+          window.fetch = async (...args) => {
+            const response = await original(...args);
+            if (args[0].endsWith("add_to_cart"))
+              await new Promise(resolve => setTimeout(resolve, 350));
+            return response;
+          };
+        }""")
+        card.locator(".add").click()
+        page.wait_for_timeout(130)
+        card.evaluate("""c=>{
+          for (let cls of ['up','up','down','up','down'])
+            c.querySelector('.'+cls).click()
+        }""")
+        page.wait_for_function("!pending && basket.items[0]?.quantity === 2")
+        card.locator(".down").click()
+        page.wait_for_function("!pending && basket.items[0]?.quantity === 1")
+        card.locator("h3").click()
+        page.click("#dishView .down")
+        page.wait_for_function("!pending && basket.items.length === 0")
+        assert page.is_disabled("#reviewDish")
+        page.click('#dishView button:text("Close")')
+        assert card.locator(".add").is_visible()
+        card.locator(".kitchenLink").click()
+        control = page.locator(f'#results [data-dish="{dish}"]')
+        control.locator(".accent").click()
+        page.wait_for_function("!pending && basket.items.length === 1")
+        control.locator(".down").click()
+        page.wait_for_function("!pending && basket.items.length === 0")
+        control.locator(".accent").click()
+        page.wait_for_function("!pending && basket.items.length === 1")
+        if width == 390:
+            page.click("#cartDock")
+        page.click("#lines .down")
+        page.wait_for_function("!pending && basket.items.length === 0")
+        page.reload()
+        page.wait_for_selector(".pick")
+        assert page.locator("#count").text_content()=="0 items"
+        assert not errors, errors
+        print("Delayed taps, restaurant menu, dialog and remove-to-zero passed",width)

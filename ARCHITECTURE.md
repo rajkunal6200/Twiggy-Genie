@@ -43,3 +43,11 @@ The agent calls search_restaurants once per objective. The server ranks all elig
 Mood buttons generate ordinary constrained chat turns. Search runs through the same typed MCP tools. Shortlists hold candidate identifiers and comparison metrics for five minutes. An expected-cart check prevents a stale selection from overwriting a group update. Voice transcripts share the text handler. Local read and repeat commands preserve the active ticket. The live region announces complete replies once, while the visual chat receives NDJSON deltas. A separate status stream reconnects on interruptions. See WALKTHROUGH.md for the demo and threat model.
 
 Authentication and tool handlers offload synchronous database work to workers. SQLite read-only transactions use deferred locking. Writes keep immediate locks. PostgreSQL serializes per-user writes. Vercel requires PostgreSQL and runs the lightweight ranking path unless a model is separately provisioned.
+
+## V8 cart synchronization
+
+Every shopping surface reads the same confirmed basket and pending quantity map, indexed by the original dish ID. Each tap updates the controls immediately. The client merges taps for 85 ms and serializes writes. A newer quantity takes precedence over a response still in flight. The server receives an absolute quantity and the expected cart snapshot in add_to_cart. A zero removes the dish. A conflict discards stale pending edits and fetches the authoritative basket without retrying an ambiguous write.
+
+Prices, restaurant availability, dietary checks, original order limits and checkout tickets stay on the server. Changing the cart removes pending checkout buttons. Review waits for the write queue to finish. Group guests retain add-only access to protect other participants’ items.
+
+When loading the catalogue, the server joins the dish to the restaurant by ID once. Dish rating, restaurant name and restaurant rating then travel in the same result through search, menu, preview and cart. No per-card restaurant network request is needed. The WebP photo sheets are illustrative and cached separately from personalized API responses.
