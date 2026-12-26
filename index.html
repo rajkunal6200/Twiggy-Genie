@@ -1410,6 +1410,12 @@
       .placeCard{padding:12px}
       .placeHead strong{font-size:16px}
     }
+    button,a{touch-action:manipulation}
+    button:active:not(:disabled){transform:scale(.97)}
+    #loading{padding:14px;background:#e3f3eb;color:#10463d;border-radius:16px;margin-bottom:10px}
+    #loading:before{content:"";display:inline-block;width:12px;height:12px;margin-right:10px;border:2px solid #93c4b1;border-top-color:#10463d;border-radius:50%;animation:spin10 .7s linear infinite}
+    @keyframes spin10{to{transform:rotate(360deg)}}
+    @media(prefers-reduced-motion:reduce){#loading:before{animation:none}}
   </style>
   <button class="skip" onclick="document.getElementById('audioPanel').showModal()">Voice and accessibility settings</button>
   <button class="skip" onclick="home();document.getElementById('text').focus()">Skip to ordering</button>
@@ -1779,9 +1785,10 @@
       clearTimeout(timer);
       timer = setTimeout(() => (el("notice").hidden = true), 4000);
     }
-    async function request(path, body, method = body ? "POST" : "GET") {
+    async function request(path, body, method = body ? "POST" : "GET", signal) {
       let r = await fetch("/api/" + path, {
-        method,
+        method, cache:"no-store",
+        signal: signal || (AbortSignal.timeout?.(path==="chat" ? 45000 : 20000)),
         headers: {
           Authorization: "Bearer " + token,
           "Content-Type": "application/json",
@@ -1922,6 +1929,9 @@
     function drawCart(cart) {
       const focus = document.activeElement.closest("#lines .stepper");
       const direction = document.activeElement.classList.contains("down") ? ".down" : ".up";
+      if (basket.items) {
+        reads.clear();
+      }
       basket = cart;
       syncControls();
       let a = el("lines"),
@@ -2042,7 +2052,7 @@
       syncControls();
     }
     async function flushCart() {
-      await new Promise(resolve=>setTimeout(resolve,85));
+      await new Promise(resolve=>setTimeout(resolve,35));
       try {
         while (targets.size) {
           const [id,target] = targets.entries().next().value;
@@ -2054,6 +2064,7 @@
           syncControls();
         }
         drawCart(basket);
+        changes?.postMessage("refresh");
         announce(cartText());
       } catch(e) {
         // Never replay a stale quantity over another person's group edit.
@@ -2064,6 +2075,7 @@
         catch { drawCart(basket); notice("Connection lost. Reload to check your cart."); }
       } finally {
         pending=0;
+        if(dirty) reconcile();
         syncControls();
       }
     }
@@ -2138,6 +2150,7 @@
         ticket=null; extra=false;
         document.querySelectorAll(".decision").forEach(e=>e.remove());
         drawCart(updated);
+        changes?.postMessage("refresh");
         notice(updated.offers_enabled ? (updated.discount ? "You saved ₹"+updated.discount+" · Review your new total" : "Offers enabled for this cart") : "Offers removed");
       }catch(e){ notice(e.message); await refresh().catch(()=>{}); }
       finally{busy=false}
@@ -2327,10 +2340,29 @@
         search();
       }));
     }
+    // Cache only read-only catalogue results in this tab. Cart and checkout always hit the server.
+    const reads = new Map();
+    let activeRead;
+    async function browse(name,args) {
+      activeRead?.abort();
+      const key=JSON.stringify([name,args]), cached=reads.get(key);
+      if (cached && cached.until>Date.now()) return cached.value;
+      const controller = activeRead = new AbortController();
+      const cutoff = setTimeout(()=>controller.abort(),15000);
+      try {
+        const value = await api("tools/"+name,args,"POST",controller.signal);
+        if (!controller.signal.aborted) {
+          if (reads.size>=16) reads.delete(reads.keys().next().value);
+          reads.set(key,{value,until:Date.now()+20000});
+        }
+        return value;
+      } finally { clearTimeout(cutoff); }
+    }
     function scheduleSearch() {
       revision++;
       clearTimeout(debounce);
-      debounce = setTimeout(search, 250);
+      activeRead?.abort();
+      debounce = setTimeout(search, 155);
     }
     async function openKitchen(id) {
       clearTimeout(debounce);
@@ -2340,7 +2372,7 @@
       summary.textContent = "Opening menu…";
       root.setAttribute("aria-busy","true");
       try {
-        const m = await tool("get_menu", {restaurant_id:id});
+        const m = await browse("get_menu", {restaurant_id:id});
         if (visit !== revision) return;
         const x = m.restaurant, title = node("div","","menuTitle");
         const heading = node("h2",x.name+" · ★ "+x.rating.toFixed(1));
@@ -2386,7 +2418,7 @@
           min_rating: +val("rating"),
           sort_by: val("sort")==="near" ? "price" : val("sort"),
         };
-        let r = await tool("search_restaurants", args);
+        let r = await browse("search_restaurants", args);
         if (id !== revision) return;
         root.replaceChildren();
         summary.textContent = r.restaurants.length + " kitchens · " + p.city + " · " + p.diet;
@@ -2505,9 +2537,13 @@
     }
     async function ask(text, speak = false) {
       if (!text.trim()) return;
+      if (!basket.items) {
+        el("text").value=text;
+        notice("Connecting… Your message is here. Send when ready.");
+        return;
+      }
       if (busy) return notice("Please wait for the current request.");
       busy = true;
-      await edits;
       el("picks").hidden = true;
       document.querySelectorAll(".decision").forEach((e) => e.remove());
       tab(false);
@@ -2518,12 +2554,17 @@
         box = append(node("div", "", "bubble")),
         result;
       try {
+        trace.textContent=pending ? "Saving cart…" : "Working on it…";
+        await edits;
+        reads.clear();
+        trace.textContent="Checking…";
         let r = await request("chat", { text, ticket, extra });
         ticket = null;
         document.querySelectorAll(".decision").forEach((e) => e.remove());
         extra = false;
         await stream(r, (x) => {
           if (x.model) trace.textContent += " · " + x.model + " ranked " + x.choice;
+          if(trace.textContent==="Checking…") trace.textContent="";
           if (x.tool)
             trace.textContent +=
               (trace.textContent ? " → " : "Tools · ") + x.tool;
@@ -2540,7 +2581,9 @@
         ticket = result.preview?.confirmation_id || result.ticket || null;
         extra = result.kind === "challenge";
         if (result.preview) drawCart(result.preview);
-        else await refresh().catch(() => notice("Cart refresh failed. Reload before editing."));
+        else if (result.cart) drawCart(result.cart);
+        else if (result.kind==="placed" || result.kind==="error") await refresh().catch(() => notice("Cart refresh failed. Reload before editing."));
+        if (result.trace?.some(t=>["add_to_cart","place_order"].includes(t))) changes?.postMessage("refresh");
         if (result.choices) {
           const list = node("div", "", "matchList");
           result.choices.forEach((choice,i) => {
@@ -2604,6 +2647,7 @@
         announce(e.message,speak);
       } finally {
         busy = false;
+        if(dirty) reconcile();
         el("compose").removeAttribute("aria-busy");
         el("chat").scrollTop = el("chat").scrollHeight;
       }
@@ -2790,12 +2834,13 @@
       busy = true;
       try {
         await edits;
-        await api("clear", {});
+        const cleared=await api("clear", {});
         ticket = null;
         extra = false;
         endSharing();
         document.querySelectorAll(".decision").forEach((e) => e.remove());
-        await refresh();
+        drawCart(cleared.cart);
+        changes?.postMessage("refresh");
       } catch(e) { notice(e.message); }
       finally { busy = false; }
     }
@@ -2986,19 +3031,22 @@
       return pic;
     }
     async function boot() {
-      if (token)
-        try {
-          p = await api("profile");
-        } catch (e) {
+      let initial;
+      if (token) {
+        try { initial = await api("home"); }
+        catch (e) {
           if (e.status !== 401) throw e;
           token = "";
         }
+      }
       if (!token) {
-        token = localStorage.twiggy = (await api("eval/token", {})).token;
+        initial = await api("start", {});
+        token = localStorage.twiggy = initial.token;
         guest = true;
         localStorage.guest = "true";
-        p = await api("profile");
       }
+      p = initial.profile;
+      const {cart, matches, discovery} = initial;
       endSharing();
       const key = new URLSearchParams(location.hash.slice(1)).get("join");
       if (key) joinGroup(key);
@@ -3058,7 +3106,7 @@
         chip.insertAdjacentHTML("afterbegin", svg);
         el("ideas").append(chip);
       }
-      const [cart, matches, discovery] = await Promise.all([tool("view_cart"), tool("search_restaurants", {max_price:p.budget}),api("discover")]);
+
       places = new Map(discovery.places.map(x=>[x.id,x]));
       offers=discovery.offers;
       originLabel=discovery.origin;
@@ -3149,19 +3197,49 @@
           ),
         );
     }
-    const loading = node("div", "Getting your menu ready…");
+    // Only signal that data changed. Never send bearer tokens or cart details between tabs.
+    const changes = window.BroadcastChannel ? new BroadcastChannel("twiggy-changes") : null;
+    let syncing=false, dirty=false;
+    async function reconcile() {
+      if (!basket.items || document.hidden || syncing || pending || busy || localStorage.twiggy!==token) return;
+      const previous=basket, version=edits;
+      syncing=true;
+      dirty=false;
+      try {
+        const next=await tool("view_cart");
+        if(previous===basket && version===edits && !busy && !pending && JSON.stringify(next)!==JSON.stringify(previous)){
+          ticket=null; extra=false;
+          document.querySelectorAll(".decision").forEach(x=>x.remove());
+          drawCart(next);
+          notice("Cart updated. Review before ordering.");
+        }
+      } catch { dirty=true; }
+      finally { syncing=false; }
+    }
+    if(changes) changes.onmessage=()=>{dirty=true;reconcile()};
+    document.addEventListener("visibilitychange",()=>{if(!document.hidden) reconcile()});
+    window.addEventListener("online",reconcile);
+    window.addEventListener("storage",e=>{if(e.key==="twiggy" && e.newValue!==token) location.reload()});
+    const loading = node("div", "Loading your menu… You can start typing.");
     loading.id = "loading";
     loading.setAttribute("role","status");
     el("landing").before(loading);
     const workspace = el("landing").parentElement;
-    workspace.inert = el("side").inert = true;
+    loading.setAttribute("aria-live","polite");
+    const delayed=setTimeout(()=>{loading.textContent="Still connecting… You can type your request now.";},2500);
+    const waiting=[...workspace.querySelectorAll("button:not(#compose button)")].filter(b=>!b.disabled);
+    waiting.forEach(b=>b.disabled=true);
+    el("side").inert = true;
     document.querySelector("header").inert = true;
     boot().then(() => {
-      workspace.inert = el("side").inert = document.querySelector("header").inert = false;
+      waiting.forEach(b=>b.disabled=false);
+      el("side").inert = document.querySelector("header").inert = false;
+      clearTimeout(delayed);
       loading.remove();
     }).catch(e => {
       workspace.inert = false;
       el("landing").inert = true;
+      clearTimeout(delayed);
       loading.textContent = e.message;
       loading.append(btn("Retry", () => location.reload()));
     });

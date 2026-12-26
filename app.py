@@ -1,11 +1,14 @@
 import asyncio, json, time, secrets, hashlib
 from contextlib import asynccontextmanager
+from collections import OrderedDict
+from threading import BoundedSemaphore
 from fastapi import FastAPI, Request, HTTPException
 from fastapi.responses import StreamingResponse, FileResponse, JSONResponse
 from pydantic import BaseModel, Field
 import httpx
 import model
 from commerce import (
+    catalogue, effective, checked_cart,
     centres, distance, menus, OFFERS, restrictions,
     restaurants,
     dishes,
@@ -36,7 +39,7 @@ async def lifespan(app):
 
 app = FastAPI(lifespan=lifespan)
 assets = {"chilli.webp", "genie.webp", "paneer.webp", "dishes.webp", "specials.webp"}
-public = {"/", "/api/signup", "/api/login", "/api/eval/token"}
+public = {"/api/start", "/", "/api/signup", "/api/login", "/api/eval/token"}
 
 
 def session_owner(token):
@@ -47,14 +50,70 @@ def session_owner(token):
         ).fetchone()
 
 
+class BurstGuard:
+    """Bounded, per-worker token buckets. Use edge limits across replicas."""
+    def __init__(self):
+        self.buckets = OrderedDict()
+
+    def allow(self, key, capacity, now):
+        left, then = self.buckets.pop(key, (capacity, now))
+        left = min(capacity, left + (now - then) * capacity / 60)
+        accepted = left >= 1
+        self.buckets[key] = (left - int(accepted), now)
+        if len(self.buckets) > 4096:
+            self.buckets.popitem(last=False)
+        return accepted
+
+
 class Auth:
     def __init__(self, app):
         self.app = app
+        self.guard = BurstGuard()
 
     async def __call__(self, scope, receive, send):
         if scope["type"] != "http":
             return await self.app(scope, receive, send)
+        original = send
+        async def send(message):
+            if message["type"] == "http.response.start":
+                from starlette.datastructures import MutableHeaders
+                headers = MutableHeaders(scope=message)
+                headers["X-Content-Type-Options"] = "nosniff"
+                headers["Referrer-Policy"] = "no-referrer"
+                headers["X-Frame-Options"] = "DENY"
+                headers["Content-Security-Policy"] = "frame-ancestors 'none'; base-uri 'none'; object-src 'none'; form-action 'self'"
+                if scope["path"].startswith(("/api/", "/mcp")):
+                    headers.setdefault("Cache-Control", "private, no-store")
+            await original(message)
         req = Request(scope)
+        path = scope["path"]
+        if path in ("/api/login", "/api/signup", "/api/start", "/api/eval/token", "/api/chat"):
+            source_key = req.client.host if req.client else "unknown"
+            capacity = 20 if path in ("/api/login", "/api/signup") else 180
+            if not self.guard.allow((source_key,path), capacity, time.monotonic()):
+                return await JSONResponse({"detail":"Too many requests. Try again shortly."}, 429,
+                                          headers={"Retry-After":"3"})(scope,receive,send)
+        size = req.headers.get("content-length", "0")
+        if not size.isascii() or not size.isdigit() or len(size)>7 or int(size)>65536:
+            return await JSONResponse({"detail":"Request too large"},413)(scope,receive,send)
+        if scope["method"] in {"POST","PUT","PATCH"}:
+            buf = bytearray()
+            while True:
+                event = await receive()
+                if event["type"] == "http.disconnect":
+                    return
+                buf.extend(event.get("body",b""))
+                if len(buf)>65536:
+                    return await JSONResponse({"detail":"Request too large"},413)(scope,receive,send)
+                if not event.get("more_body"):
+                    break
+            source = receive
+            async def receive():
+                nonlocal buf
+                if buf is None:
+                    return await source()
+                body, buf = bytes(buf), None
+                return {"type":"http.request","body":body,"more_body":False}
         origin = req.headers.get("origin")
         if origin and origin not in [
             "https://" + req.headers.get("host", ""),
@@ -66,7 +125,7 @@ class Auth:
         if scope["path"] in public or scope["path"] in {"/" + a for a in assets}:
             return await self.app(scope, receive, send)
         auth = req.headers.get("authorization", "")
-        row = await asyncio.to_thread(session_owner, auth[7:]) if auth[:7].lower() == "bearer " else None
+        row = await asyncio.to_thread(session_owner, auth[7:]) if auth[:7].lower() == "bearer " and len(auth)==50 else None
         if not row:
             return await JSONResponse(
                 {"detail": "Sign in again"}, 401, headers={"WWW-Authenticate": "Bearer"}
@@ -95,7 +154,7 @@ def image(filename: str):
 
 @app.get("/")
 def home():
-    return FileResponse("index.html", headers={"Cache-Control": "no-store"})
+    return FileResponse("index.html", headers={"Cache-Control": "public, max-age=0, must-revalidate", "Vercel-CDN-Cache-Control": "public, max-age=300"})
 
 
 def issue(c, uid):
@@ -116,10 +175,16 @@ class Signup(Login):
     profile: Profile
 
 
+hash_slots = BoundedSemaphore(3)
+
+
 def derive(password, salt):
-    return hashlib.scrypt(
-        password.encode(), salt=salt.encode(), n=16384, r=8, p=1
-    ).hex()
+    if not hash_slots.acquire(timeout=1):
+        raise HTTPException(503, "Sign-in busy. Please retry shortly.")
+    try:
+        return hashlib.scrypt(password.encode(), salt=salt.encode(), n=16384, r=8, p=1).hex()
+    finally:
+        hash_slots.release()
 
 
 def create(p, email=None, password=None):
@@ -170,7 +235,7 @@ def logout(request: Request):
 
 @app.get("/api/profile")
 def profile():
-    with tx() as c:
+    with tx(readonly=True) as c:
         return Profile.model_validate_json(
             c.execute("select profile from users where id=?", (user.get(),)).fetchone()[
                 0
@@ -340,6 +405,10 @@ def discover():
     """Only expose trusted fields and profile-compatible menu statistics."""
     with tx(readonly=True) as c:
         profile, _ = state(c)
+    return discovery(profile)
+
+
+def discovery(profile):
     places = []
     for r in restaurants.values():
         if r.city != profile.city:
@@ -357,6 +426,26 @@ def discover():
     return dict(places=sorted(places, key=lambda x: (not x["is_open"], x["distance_km"])),
                 origin="city centre" if profile.lat is None else "delivery coordinates",
                 offers=OFFERS)
+
+
+def dashboard(profile, bag, rules):
+    active = effective(profile.model_copy(deep=True), rules)
+    return dict(profile=profile, cart=checked_cart(None, active, bag, rules),
+                matches=catalogue(active, max_price=profile.budget),
+                discovery=discovery(active))
+
+
+@app.post("/api/start")
+def start_guest():
+    p = Profile()
+    return {**create(p), **dashboard(p, {}, {})}
+
+
+@app.get("/api/home")
+def load_home():
+    with tx(readonly=True) as c:
+        raw, bag, rules = c.execute("select profile,cart,rules from users where id=?", (user.get(),)).fetchone()
+    return dashboard(Profile.model_validate_json(raw), json.loads(bag), json.loads(rules or "{}"))
 
 
 class OfferChoice(BaseModel):
@@ -383,7 +472,9 @@ def clear():
             "update users set cart='{}',ticket=null,extra=0,proposal=null,rules=null,invite=null where id=?",
             (user.get(),),
         )
-    return {"cleared": True}
+        p, b = state(c)
+        result = checked_cart(c, p, b, {})
+    return {"cleared": True, "cart": result}
 
 
 weather_cache = {}

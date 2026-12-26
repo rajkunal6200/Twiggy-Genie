@@ -151,7 +151,7 @@ if postgres:
     pool = ConnectionPool(
         postgres,
         min_size=0,
-        max_size=4,
+        max_size=4, max_waiting=32,
         timeout=15,
         check=ConnectionPool.check_connection,
         kwargs={"prepare_threshold": None, "connect_timeout": 10},
@@ -174,7 +174,7 @@ def tx(lock_user=True, *, readonly=False):
         with pool.connection() as connection:
             # Serialize this user's read-modify-write operations, including ticket consumption.
             uid = user.get(None)
-            if uid and lock_user:
+            if uid and lock_user and not readonly:
                 connection.execute(
                     "select pg_advisory_xact_lock(hashtextextended(%s,0))", (uid,)
                 )
@@ -228,8 +228,10 @@ def state(c):
     p, b, limits = c.execute(
         "select profile,cart,rules from users where id=?", (user.get(),)
     ).fetchone()
-    profile = Profile.model_validate_json(p)
-    rules = json.loads(limits or "{}")
+    return effective(Profile.model_validate_json(p), json.loads(limits or "{}")), json.loads(b)
+
+
+def effective(profile, rules):
     profile.allergens.extend(rules.get("exclude_allergens", []))
     diet = rules.get("diet")
     if diet and ["jain", "veg", "eggetarian", "nonveg"].index(diet) < [
@@ -239,7 +241,7 @@ def state(c):
         "nonveg",
     ].index(profile.diet):
         profile.diet = diet
-    return profile, json.loads(b)
+    return profile
 
 
 def allowed(d, diet):
@@ -350,6 +352,30 @@ def search_restaurants(
     """Search open local restaurants. Price and ETA are per dish in INR and minutes. Rating is restaurant rating."""
     with tx(readonly=True) as c:
         p, _ = state(c)
+    return catalogue(p, query, cuisine, veg, max_price, min_rating, max_eta, diet,
+                     exclude_allergens, min_spice, max_spice, restaurant_id, veg_type,
+                     dish_only, sort_by, taste_terms, limit)
+
+
+def catalogue(
+    p: Profile,
+    query: str = "",
+    cuisine: str = "",
+    veg: bool = False,
+    max_price: int | None = None,
+    min_rating: float = 0,
+    max_eta: int | None = None,
+    diet: Diet | None = None,
+    exclude_allergens: list[str] | None = None,
+    min_spice: int = 1,
+    max_spice: int = 5,
+    restaurant_id: str = "",
+    veg_type: Literal["veg", "egg", "nonveg"] | None = None,
+    dish_only: bool = False,
+    sort_by: Literal["price", "speed", "rating", "taste"] = "price",
+    taste_terms: Annotated[list[str], Field(max_length=20)] | None = None,
+    limit: Annotated[int, Field(ge=1, le=30)] = 20,
+) -> Results:
     p.allergens.extend(map(normalize, exclude_allergens or []))
 
     def rank(x):
@@ -429,9 +455,10 @@ class Addition(BaseModel):
 OFFERS = ((299, 20), (599, 50))
 
 
-def checked_cart(c, p, b):
+def checked_cart(c, p, b, rules=None):
     result = cart(p, b)
-    rules = restrictions(c)
+    if rules is None:
+        rules = restrictions(c)
     result.max_total = rules.get("max_total")
     result.max_eta = rules.get("max_eta")
     if result.max_total is not None and result.total > result.max_total:
@@ -450,8 +477,8 @@ def checked_cart(c, p, b):
     return result
 
 
-def save_cart(c, p, b):
-    result = checked_cart(c, p, b)
+def save_cart(c, p, b, rules=None):
+    result = checked_cart(c, p, b, rules)
     c.execute(
         "update users set cart=?,ticket=null,extra=0,proposal=null,rules=case when ? then rules else null end where id=?",
         (json.dumps(b), bool(b), user.get()),
@@ -474,10 +501,11 @@ def add_to_cart(
 ) -> Cart:
     """Add quantity, set absolute quantity (zero removes), or replace an existing line atomically."""
     with tx() as c:
-        p, b = state(c)
+        raw, bag, limits = c.execute("select profile,cart,rules from users where id=?", (user.get(),)).fetchone()
+        b = json.loads(bag)
         if expected_cart is not None and b != expected_cart:
             raise ValueError("Cart changed. Review it before trying again.")
-        rules = restrictions(c)
+        rules = json.loads(limits or "{}")
         for key, limit in (("max_total", max_total), ("max_eta", max_eta)):
             if limit is not None:
                 rules[key] = min(limit, rules.get(key, limit))
@@ -489,10 +517,9 @@ def add_to_cart(
         if diet:
             order = ["jain", "veg", "eggetarian", "nonveg"]
             rules["diet"] = min(diet, rules.get("diet", "nonveg"), key=order.index)
-        c.execute(
-            "update users set rules=? where id=?", (json.dumps(rules), user.get())
-        )
-        p, _ = state(c)
+        if rules != json.loads(limits or "{}"):
+            c.execute("update users set rules=? where id=?", (json.dumps(rules), user.get()))
+        p = effective(Profile.model_validate_json(raw), rules)
         if dish_id not in dishes:
             raise ValueError("Unknown dish")
         if mode == "replace":
@@ -512,7 +539,7 @@ def add_to_cart(
             b[x.dish_id] = b.get(x.dish_id, 0) + x.quantity
             if b[x.dish_id] > 100:
                 raise ValueError("Maximum 100 per dish")
-        return save_cart(c, p, b)
+        return save_cart(c, p, b, rules)
 
 
 @commerce_tool

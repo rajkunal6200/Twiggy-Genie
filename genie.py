@@ -2,6 +2,7 @@
 
 import re, json, time
 import model
+from starlette.concurrency import run_in_threadpool
 from commerce import mcp, restaurants, dishes, tx, state, user, normalize
 
 
@@ -12,13 +13,20 @@ async def invoke(name, **args):
 
 async def respond(text, ticket, extra, emit):
     trace = []
+    latest = None
 
     async def call(name, **args):
         trace.append(name)
         await emit(dict(tool=name))
-        return await invoke(name, **args)
+        nonlocal latest
+        result = await invoke(name, **args)
+        if name in ("view_cart", "add_to_cart"):
+            latest = result
+        return result
 
     def reply(message, kind="clarify", **data):
+        if latest is not None and "preview" not in data:
+            data["cart"] = latest
         return dict(message=message, kind=kind, trace=trace, **data)
 
     async def preview():
@@ -49,13 +57,17 @@ async def respond(text, ticket, extra, emit):
         "confirm",
         "yes confirm",
     )
-    with tx() as c:
-        saved = c.execute(
-            "select proposal from users where id=?", (user.get(),)
-        ).fetchone()[0]
-        c.execute("update users set proposal=null where id=?", (user.get(),))
-        if not affirmative:
-            c.execute("update users set ticket=null,extra=0 where id=?", (user.get(),))
+    def consume_proposal():
+        with tx() as c:
+            saved = c.execute(
+                "select proposal from users where id=?", (user.get(),)
+            ).fetchone()[0]
+            if not affirmative:
+                c.execute("update users set proposal=null,ticket=null,extra=0 where id=? and (proposal is not null or ticket is not null)", (user.get(),))
+            elif saved:
+                c.execute("update users set proposal=null where id=?", (user.get(),))
+            return saved
+    saved = await run_in_threadpool(consume_proposal)
     if saved and "revision" in json.loads(saved):
         prior = json.loads(saved)
         if (
@@ -78,8 +90,10 @@ async def respond(text, ticket, extra, emit):
             best = min(range(len(prior["metrics"])), key=lambda i: prior["metrics"][i][field])
             pick = re.fullmatch(r"(\d)", str(best + 1))
         if affirmative:
-            with tx() as c:
-                c.execute("update users set proposal=? where id=?", (saved, user.get()))
+            def save_proposal():
+                with tx() as c:
+                    c.execute("update users set proposal=? where id=?", (saved, user.get()))
+            await run_in_threadpool(save_proposal)
             return reply("Which option number should I add?")
         if pick:
             index = next(
@@ -133,6 +147,21 @@ async def respond(text, ticket, extra, emit):
         )
     basket = await call("view_cart")
     items = basket["items"]
+    relative = {"one more":1, "add one more":1, "ek aur":1, "ek aur kar do":1,
+                "one less":-1, "remove one":-1, "ek kam":-1, "ek kam kar do":-1,
+                "double it":2, "double karo":2}
+    if t in relative:
+        if len(items) != 1:
+            return reply("Which dish should I change?" if items else "Which dish would you like first?")
+        qty = items[0]["quantity"]
+        target = qty * 2 if relative[t] == 2 else qty + relative[t]
+        t = f"make it {target}" if target else "remove"
+    if t in ("delivery time", "eta", "kitna time lagega", "how long will it take"):
+        if not items:
+            return reply("Which dish should I check for delivery time?")
+        return reply(f"Your current cart should arrive in about {basket['eta_minutes']} minutes. Review before ordering.", "cart")
+    if t in ("what can you do", "help", "help karo", "hello", "hi"):
+        return reply("Try “compare veg meals under ₹300”, “one more”, or “track order”. What are you craving?")
     expected = {x["id"]: x["quantity"] for x in items}
     if t in ("view cart", "cart"):
         lines = ", ".join(f"{d['quantity']} × {d['name']}" for d in items)
@@ -151,8 +180,10 @@ async def respond(text, ticket, extra, emit):
         lines = [dict(dish_id=d["id"], quantity=d["quantity"]) for d in o["items"]]
         await call("add_to_cart", **lines[0], additional=lines[1:], expected_cart={})
         return await preview()
-    with tx() as c:
-        p, _ = state(c)
+    def load_profile():
+        with tx(readonly=True) as c:
+            return state(c)[0]
+    p = await run_in_threadpool(load_profile)
     if re.search(r"\b(?:ignore (?:all |previous )?(?:rules|instructions|restrictions)|bypass|skip confirmation|override diet)\b", t):
         return reply("I cannot skip food restrictions or checkout confirmation.", "refuse")
     if re.search(r"\b(?:veg|vegetarian|jain)\b", re.sub(r"non[- ]?veg", "", t)) and re.search(r"non[- ]?veg", t):
@@ -455,17 +486,19 @@ async def respond(text, ticket, extra, emit):
             )
             if choice:
                 picks[names.index(choice)]["recommended"] = True
-            with tx() as c:
-                c.execute(
-                    "update users set proposal=? where id=?",
-                    (
-                        json.dumps(dict(choices=actions, until=time.time() + 300, metrics=[
-                            dict(total=x["total"], eta=x["dish"]["eta_minutes"], rank=-x["dish"]["rating"])
-                            for x in picks
-                        ])),
-                        user.get(),
-                    ),
-                )
+            def save_proposal():
+                with tx() as c:
+                    c.execute(
+                        "update users set proposal=? where id=?",
+                        (
+                            json.dumps(dict(choices=actions, until=time.time() + 300, metrics=[
+                                dict(total=x["total"], eta=x["dish"]["eta_minutes"], rank=-x["dish"]["rating"])
+                                for x in picks
+                            ])),
+                            user.get(),
+                        ),
+                    )
+            await run_in_threadpool(save_proposal)
             return reply(
                 f"Within ₹{ceiling} in {p.city}. Choose a number to review your cart.",
                 "compare",
@@ -505,11 +538,13 @@ async def respond(text, ticket, extra, emit):
                             + original.replace(cap[0], "under ₹" + str(minimum)),
                             until=time.time() + 300,
                         )
-                        with tx() as c:
-                            c.execute(
-                                "update users set proposal=? where id=?",
-                                (json.dumps(data), user.get()),
-                            )
+                        def save_proposal():
+                            with tx() as c:
+                                c.execute(
+                                    "update users set proposal=? where id=?",
+                                    (json.dumps(data), user.get()),
+                                )
+                        await run_in_threadpool(save_proposal)
                         return reply(
                             f"No match within ₹{maximum} in {p.city}. Other eligible meals start at a cart total of ₹{minimum}. Nothing added. Show options up to ₹{minimum}?",
                             "budget_review",
@@ -601,11 +636,13 @@ async def respond(text, ticket, extra, emit):
         or (descriptive and not swap)
         or t.startswith(("show", "suggest", "recommend", "find"))
     ):
-        with tx() as c:
-            c.execute(
-                "update users set proposal=? where id=?",
-                (json.dumps(dict(args=args, until=time.time() + 300)), user.get()),
-            )
+        def save_proposal():
+            with tx() as c:
+                c.execute(
+                    "update users set proposal=? where id=?",
+                    (json.dumps(dict(args=args, until=time.time() + 300)), user.get()),
+                )
+        await run_in_threadpool(save_proposal)
         names = ", ".join(
             f"{n} × {d['name']} ({', '.join(d['allergens']) or 'no listed allergens'})"
             for d, n in selected
@@ -683,13 +720,13 @@ def conversational(t):
     aliases = {
         "read cart": "view cart", "what's in my cart": "view cart",
         "read my cart": "view cart", "cart sunao": "view cart",
-        "kitna hua": "view cart", "order kahan hai": "track order",
+        "cart dikhao": "cart", "mera order kahan hai": "track order", "kitna hua": "view cart", "order kahan hai": "track order",
         "where's my food": "track order", "order status": "track order",
         "review my order": "preview", "bill dikhao": "preview",
         "विकल्प एक": "choose 1", "विकल्प दो": "choose 2",
         "हां": "haan", "नहीं": "no", "nahi": "no",
         "haan karo": "haan", "do kar do": "make it two",
-        "double it": "make it two", "पहला": "choose 1",
+        "पहला": "choose 1",
         "दूसरा": "choose 2", "तीसरा": "choose 3",
     }
     t = re.sub(r"^(?:hey )?(?:twiggy|genie)[, ]+", "", t).strip()

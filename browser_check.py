@@ -216,3 +216,23 @@ with sync_playwright() as a:
         p.wait_for_selector("text=Yes, place order")
         assert p.evaluate("ticket != null")
         print("Guide, kitchen, map link and savings passed",width)
+
+    context = b.new_context()
+    first = context.new_page()
+    url = sys.argv[1] if len(sys.argv)>1 else "http://127.0.0.1:8000"
+    requests = []
+    first.on("request", lambda r: requests.append(r.url.split("/api/")[1]) if "/api/" in r.url else None)
+    first.goto(url)
+    first.wait_for_selector(".pick")
+    assert requests == ["start"], requests
+    first.reload()
+    first.wait_for_selector(".pick")
+    assert requests == ["start","home"], requests
+    second = context.new_page()
+    second.goto(url)
+    second.wait_for_selector(".pick")
+    first.locator(".pick .add").first.click()
+    second.wait_for_function("basket.items.length===1",timeout=6000)
+    second.locator(".pick .down:visible").first.click()
+    first.wait_for_function("basket.items.length===0",timeout=6000)
+    print("Single-request boot and two-tab cart sync passed")

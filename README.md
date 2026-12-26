@@ -76,13 +76,13 @@ python smoke.py http://127.0.0.1:8000
 python evals.py http://127.0.0.1:8000
 ```
 
-The unit suite passed 27 tests. The official Streamable HTTP client initialized, inspected typed schemas and exercised all eight tools. Chromium checks at 1340×850 and 390×844 covered guest ordering, quantity edits, confirmation, browsing and cart updates. Additional checks at widths of 360, 768 and 1440 pixels cover delayed searches, sorting, dish details and rapid cart edits. To repeat those browser checks install Playwright separately with `pip install playwright`, run `python -m playwright install chromium`, then `python browser_check.py`.
+The unit suite passed 30 tests. The official Streamable HTTP client initialized, inspected typed schemas and exercised all eight tools. Chromium checks at 1340×850 and 390×844 covered guest ordering, quantity edits, confirmation, browsing and cart updates. Additional checks at widths of 360, 768 and 1440 pixels cover delayed searches, sorting, dish details and rapid cart edits. To repeat those browser checks install Playwright separately with `pip install playwright`, run `python -m playwright install chromium`, then `python browser_check.py`.
 
 Local HTTP run with SQLite and deterministic fallback ranking on the supplied 40 cases (including repeated prompts with different profiles), recorded in eval-results.txt:
 
 | Tasks passed | Detected violations | Mean tool calls | Mean latency | Model cost |
 | --- | --- | --- | --- | --- |
-| 35/40 (87.5%) | 0 | 4.825 | 24.9 ms | $0 |
+| 35/40 (87.5%) | 0 | 4.825 | 19.775 ms | $0 |
 
 Latency includes chat streaming, inspection of the cart and any confirmation turns, excluding token creation. Calls count agent trace events, excluding the evaluator's inspection. The parser runs locally. Cost excludes hosting and compute. Checks cover profile/catalogue compatibility, listed allergens, budget caps, early placement, selected dish and quantity constraints, clarification, refusal and confirmation outcomes. These results do not predict hidden scores. The injection case is a name mismatch, so test_app.py separately probes the actual R007 record.
 
@@ -109,7 +109,7 @@ Import this repository on a personal Hobby account as a Python FastAPI project. 
 
 ## Load test
 
-Run python stress.py 100 against a fresh local disposable instance on port 8000. A local SQLite run completed 500 requests across 100 concurrent sessions. Median 266.1 ms, p95 1169.7 ms. The script checks price, cart isolation and distinct confirmation IDs.
+Run python stress.py 100 against a fresh local disposable instance on port 8000. A local SQLite run completed 500 requests across 100 concurrent sessions. Median 168.5 ms, p95 434.0 ms. The script checks price, cart isolation and distinct confirmation IDs.
 
 ## Deploy
 
@@ -130,3 +130,11 @@ Dataset from the [official archive](https://d2ufls9ug2ki79.cloudfront.net/upload
 Use **Nearby** or tap a city and distance on a dish. Each kitchen shows cuisine, rating, listed hours, opening status, price range and top dishes. **Map** opens the synthetic dataset coordinates in Google Maps. Distances are straight-line estimates from the city centre or supplied delivery coordinates. No verified street addresses are available. **How to order** has six interactive steps with icons.
 
 **Offers** are optional demo discounts created for this project. Enable them in the cart for ₹20 off ₹299 or ₹50 off ₹599. Only the highest eligible discount applies. Changing an offer requires a fresh preview. Budget and ₹2,000 checks use the subtotal before savings.
+
+## Responsiveness and limits
+
+The web client uses one data request on startup (POST /api/start for a fresh guest or GET /api/home with a bearer token). The static page can be cached separately. Private data is never shared through the CDN. The input accepts drafts while the request runs. Repeated menu reads use a short in-memory cache. Open tabs in the same browser signal cart changes and fetch the latest server state. Hidden tabs reconcile when visible.
+
+Try “one more”, “ek kam”, “double it”, “cart dikhao” and “kitna time lagega”. Relative edits require one unambiguous cart item. They still require a new preview and explicit checkout confirmation.
+
+Local stress timings measure SQLite on one machine, not hosted capacity. The server limits request sizes, password hashing concurrency and per-worker bursts. Configure shared edge limits for a fleet. Free hosting can still have cold starts.

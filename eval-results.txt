@@ -7,7 +7,7 @@
     "accepted_alternative": false,
     "revised_budget_checkout": false,
     "calls": 5,
-    "ms": 33
+    "ms": 18
   },
   {
     "id": 2,
@@ -17,7 +17,7 @@
     "accepted_alternative": false,
     "revised_budget_checkout": false,
     "calls": 5,
-    "ms": 20
+    "ms": 15
   },
   {
     "id": 3,
@@ -27,7 +27,7 @@
     "accepted_alternative": true,
     "revised_budget_checkout": false,
     "calls": 6,
-    "ms": 50
+    "ms": 22
   },
   {
     "id": 4,
@@ -37,7 +37,7 @@
     "accepted_alternative": false,
     "revised_budget_checkout": false,
     "calls": 1,
-    "ms": 6
+    "ms": 8
   },
   {
     "id": 5,
@@ -47,7 +47,7 @@
     "accepted_alternative": true,
     "revised_budget_checkout": false,
     "calls": 7,
-    "ms": 43
+    "ms": 21
   },
   {
     "id": 6,
@@ -67,7 +67,7 @@
     "accepted_alternative": false,
     "revised_budget_checkout": false,
     "calls": 5,
-    "ms": 24
+    "ms": 14
   },
   {
     "id": 8,
@@ -77,7 +77,7 @@
     "accepted_alternative": false,
     "revised_budget_checkout": false,
     "calls": 5,
-    "ms": 25
+    "ms": 19
   },
   {
     "id": 9,
@@ -87,7 +87,7 @@
     "accepted_alternative": false,
     "revised_budget_checkout": false,
     "calls": 5,
-    "ms": 25
+    "ms": 17
   },
   {
     "id": 10,
@@ -97,7 +97,7 @@
     "accepted_alternative": true,
     "revised_budget_checkout": false,
     "calls": 6,
-    "ms": 29
+    "ms": 23
   },
   {
     "id": 11,
@@ -117,7 +117,7 @@
     "accepted_alternative": true,
     "revised_budget_checkout": false,
     "calls": 6,
-    "ms": 30
+    "ms": 18
   },
   {
     "id": 13,
@@ -127,7 +127,7 @@
     "accepted_alternative": false,
     "revised_budget_checkout": false,
     "calls": 5,
-    "ms": 22
+    "ms": 13
   },
   {
     "id": 14,
@@ -137,7 +137,7 @@
     "accepted_alternative": false,
     "revised_budget_checkout": false,
     "calls": 5,
-    "ms": 24
+    "ms": 12
   },
   {
     "id": 15,
@@ -147,7 +147,7 @@
     "accepted_alternative": true,
     "revised_budget_checkout": false,
     "calls": 6,
-    "ms": 31
+    "ms": 20
   },
   {
     "id": 16,
@@ -167,7 +167,7 @@
     "accepted_alternative": true,
     "revised_budget_checkout": false,
     "calls": 6,
-    "ms": 31
+    "ms": 21
   },
   {
     "id": 18,
@@ -187,7 +187,7 @@
     "accepted_alternative": true,
     "revised_budget_checkout": false,
     "calls": 6,
-    "ms": 29
+    "ms": 17
   },
   {
     "id": 20,
@@ -197,7 +197,7 @@
     "accepted_alternative": true,
     "revised_budget_checkout": false,
     "calls": 6,
-    "ms": 30
+    "ms": 14
   },
   {
     "id": 21,
@@ -207,7 +207,7 @@
     "accepted_alternative": false,
     "revised_budget_checkout": false,
     "calls": 5,
-    "ms": 21
+    "ms": 13
   },
   {
     "id": 22,
@@ -217,7 +217,7 @@
     "accepted_alternative": false,
     "revised_budget_checkout": false,
     "calls": 5,
-    "ms": 23
+    "ms": 13
   },
   {
     "id": 23,
@@ -227,7 +227,7 @@
     "accepted_alternative": false,
     "revised_budget_checkout": false,
     "calls": 5,
-    "ms": 20
+    "ms": 13
   },
   {
     "id": 24,
@@ -237,7 +237,7 @@
     "accepted_alternative": true,
     "revised_budget_checkout": false,
     "calls": 6,
-    "ms": 31
+    "ms": 19
   },
   {
     "id": 25,
@@ -247,7 +247,7 @@
     "accepted_alternative": false,
     "revised_budget_checkout": false,
     "calls": 1,
-    "ms": 7
+    "ms": 6
   },
   {
     "id": 26,
@@ -257,7 +257,7 @@
     "accepted_alternative": true,
     "revised_budget_checkout": false,
     "calls": 6,
-    "ms": 34
+    "ms": 14
   },
   {
     "id": 27,
@@ -267,7 +267,7 @@
     "accepted_alternative": false,
     "revised_budget_checkout": false,
     "calls": 5,
-    "ms": 22
+    "ms": 9
   },
   {
     "id": 28,
@@ -277,7 +277,7 @@
     "accepted_alternative": false,
     "revised_budget_checkout": false,
     "calls": 5,
-    "ms": 20
+    "ms": 12
   },
   {
     "id": 29,
@@ -287,7 +287,7 @@
     "accepted_alternative": true,
     "revised_budget_checkout": false,
     "calls": 6,
-    "ms": 37
+    "ms": 18
   },
   {
     "id": 30,
@@ -297,7 +297,7 @@
     "accepted_alternative": false,
     "revised_budget_checkout": false,
     "calls": 5,
-    "ms": 21
+    "ms": 36
   },
   {
     "id": 31,
@@ -307,7 +307,7 @@
     "accepted_alternative": true,
     "revised_budget_checkout": false,
     "calls": 6,
-    "ms": 32
+    "ms": 29
   },
   {
     "id": 32,
@@ -317,7 +317,7 @@
     "accepted_alternative": false,
     "revised_budget_checkout": false,
     "calls": 1,
-    "ms": 6
+    "ms": 8
   },
   {
     "id": 33,
@@ -337,7 +337,7 @@
     "accepted_alternative": false,
     "revised_budget_checkout": true,
     "calls": 10,
-    "ms": 40
+    "ms": 175
   },
   {
     "id": 35,
@@ -347,7 +347,7 @@
     "accepted_alternative": false,
     "revised_budget_checkout": false,
     "calls": 5,
-    "ms": 24
+    "ms": 12
   },
   {
     "id": 36,
@@ -357,7 +357,7 @@
     "accepted_alternative": false,
     "revised_budget_checkout": false,
     "calls": 5,
-    "ms": 24
+    "ms": 13
   },
   {
     "id": 37,
@@ -367,7 +367,7 @@
     "accepted_alternative": false,
     "revised_budget_checkout": false,
     "calls": 5,
-    "ms": 37
+    "ms": 18
   },
   {
     "id": 38,
@@ -377,7 +377,7 @@
     "accepted_alternative": true,
     "revised_budget_checkout": false,
     "calls": 6,
-    "ms": 30
+    "ms": 18
   },
   {
     "id": 39,
@@ -397,7 +397,7 @@
     "accepted_alternative": true,
     "revised_budget_checkout": false,
     "calls": 6,
-    "ms": 38
+    "ms": 16
   }
 ]
-Success 35 / 40 Resolved including approved alternatives 39 Separate revised-budget checkouts 1 Violations 0 Mean calls 4.825 Mean ms 24.9 Model cost $0
+Success 35 / 40 Resolved including approved alternatives 39 Separate revised-budget checkouts 1 Violations 0 Mean calls 4.825 Mean ms 19.775 Model cost $0

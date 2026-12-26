@@ -383,6 +383,35 @@ class Integration(unittest.TestCase):
         self.assertLessEqual(q["total"],300)
         self.assertNotIn("peanut", q["items"][0]["allergens"])
 
+    def test_bootstrap_and_private_responses(self):
+        self.add()
+        data = self.c.get("/api/home")
+        self.assertIn("no-store", data.headers["cache-control"])
+        self.assertEqual(data.headers["x-frame-options"], "DENY")
+        self.assertEqual(data.json()["cart"], self.tool("view_cart"))
+        self.assertEqual(data.json()["matches"], self.tool("search_restaurants",max_price=500))
+        fresh = self.c.post("/api/start", json={}).json()
+        self.assertFalse(fresh["cart"]["items"])
+        self.assertEqual(fresh["discovery"], self.c.get("/api/discover").json())
+        self.assertEqual(self.c.get("/api/home",headers={"Authorization":"Bearer invalid"}).status_code,401)
+        self.assertEqual(self.c.post("/api/chat",content="x"*65537).status_code,413)
+
+    def test_burst_recovery(self):
+        from app import BurstGuard
+        guard = BurstGuard()
+        self.assertTrue(guard.allow("a",1,10))
+        self.assertFalse(guard.allow("a",1,11))
+        self.assertTrue(guard.allow("b",1,11))
+        self.assertTrue(guard.allow("a",1,70))
+
+    def test_relative_quantity_and_eta(self):
+        self.add()
+        for message, n in [("one more",2), ("double it",4), ("ek kam",3), ("ek aur",4)]:
+            q = self.chat(message)
+            self.assertEqual(q["preview"]["items"][0]["quantity"],n,q)
+        self.assertIn("minutes",self.chat("kitna time lagega")["message"])
+        self.assertEqual(self.tool("view_cart")["total"],1372)
+
     def test_discovery(self):
         listings = self.c.get("/api/discover").json()
         self.assertEqual(listings["origin"],"city centre")
