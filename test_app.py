@@ -412,6 +412,20 @@ class Integration(unittest.TestCase):
         self.assertIn("minutes",self.chat("kitna time lagega")["message"])
         self.assertEqual(self.tool("view_cart")["total"],1372)
 
+    def test_inferred_plan(self):
+        import intent
+        self.assertEqual(intent.predict("steamed fluffy cakes"),"idli")
+        self.assertEqual(intent.predict("ghar jaisa kuch khana"),"khichdi")
+        self.assertFalse(intent.predict("whatever"))
+        self.assertFalse(intent.predict("place order", route=True))
+        r = self.chat("steamed fluffy cakes under 450 without peanuts")
+        self.assertEqual(r["kind"],"suggest",r)
+        self.assertIn("idli",r["suggestions"][0]["name"].lower())
+        self.assertNotIn("peanut",r["suggestions"][0]["allergens"])
+        self.assertFalse(self.tool("view_cart")["items"])
+        self.assertEqual(self.chat("give me a few choices for dinner")["kind"],"compare")
+        self.assertFalse(self.tool("view_cart")["items"])
+
     def test_discovery(self):
         listings = self.c.get("/api/discover").json()
         self.assertEqual(listings["origin"],"city centre")

@@ -2,6 +2,7 @@
 
 import re, json, time
 import model
+import intent
 from starlette.concurrency import run_in_threadpool
 from commerce import mcp, restaurants, dishes, tx, state, user, normalize
 
@@ -361,7 +362,17 @@ async def respond(text, ticket, extra, emit):
         elif re.search(r"\d+", part) and count(part) == 0:
             return reply("How many servings would you like?")
     descriptive = bool(set(re.findall("[a-z]+", t)) & model.hints.keys())
+    # Only read-only plans may be inferred. Preserve explicit constraints and edit targets.
     inferred = (descriptive or compare) and not requests and not swap
+    if not swap and not familiar and len(requests) <= 1:
+        route = intent.predict(t, route=True)
+        proposed = intent.predict(t) if not requests and not compare else ""
+        if route or proposed:
+            await emit(dict(model="TF-IDF", choice=route or proposed))
+            inferred = True
+            compare = compare or route == "compare"
+            if proposed:
+                requests = [(proposed, "", count(t) or 1)]
     if (
         not requests
         and not inferred
@@ -648,7 +659,7 @@ async def respond(text, ticket, extra, emit):
             for d, n in selected
         )
         reason = (
-            f"No exact match in {p.city}. Alternative: "
+            f"No open kitchen matches {query or cuisine or 'that request'} in {p.city} with your filters. Alternative: "
             if alternative
             else "Suggestion: "
         )

@@ -7,7 +7,7 @@ RUN pip install --no-cache-dir 'https://github.com/abetlen/llama-cpp-python/rele
 ENV TWIGGY_MODEL=/app/smollm2.gguf DB=/data/twiggy.db PYTHONDONTWRITEBYTECODE=1 OPENBLAS_NUM_THREADS=1
 RUN python -c "import urllib.request; urllib.request.urlretrieve('https://huggingface.co/bartowski/SmolLM2-135M-Instruct-GGUF/resolve/09816acd5d99df7be770d85ea30822623dab342c/SmolLM2-135M-Instruct-Q4_K_M.gguf', 'smollm2.gguf')" && \
     echo '2e8040ceae7815abe0dcb3540b9995eaa1fa0d2ca9e797d0a635ae4433c68c2d  smollm2.gguf' | sha256sum -c -
-COPY app.py commerce.py genie.py model.py index.html *.webp ./
+COPY app.py commerce.py genie.py intent.py model.py index.html *.webp ./
 COPY data/ data/
 USER twiggy
 RUN python -c "import model; assert model.select('crispy', ['dosa','rice']) == 'dosa'"

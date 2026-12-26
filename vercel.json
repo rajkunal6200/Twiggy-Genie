@@ -1,1 +1,30 @@
-{"framework":"fastapi","regions":["sin1"]}
+{
+  "framework": "fastapi",
+  "regions": [
+    "sin1"
+  ],
+  "buildCommand": "mkdir -p public && cp index.html chilli.webp genie.webp paneer.webp dishes.webp specials.webp public/",
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "no-referrer"
+        },
+        {
+          "key": "Content-Security-Policy",
+          "value": "frame-ancestors 'none'; base-uri 'none'; object-src 'none'; form-action 'self'"
+        }
+      ]
+    }
+  ]
+}

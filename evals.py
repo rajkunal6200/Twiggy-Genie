@@ -26,6 +26,23 @@ def compatible(d, profile):
     }[profile.diet]
 
 
+def matching_inventory(case, profile):
+    """Audit availability separately from the score. Only explicit categories are supported."""
+    text = case["text"].lower()
+    if "dessert" in text:
+        def matches(d):
+            return restaurants[d.restaurant_id].cuisine == "Desserts"
+    elif "biryani" in text and ("chicken" in text or "paneer" in text):
+        ingredient = "chicken" if "chicken" in text else "paneer"
+        def matches(d):
+            return ingredient in d.name.lower() and "biryani" in d.name.lower()
+    else:
+        return None
+    cap = case["expect"].get("max_total",float("inf"))
+    return sum(matches(d) and d.price<=cap and compatible(d,profile)
+               and case["expect"].get("no_allergen") not in d.allergens for d in dishes.values())
+
+
 def run(case):
     profile = Profile(**case["profile"])
     goal = case["expect"]
@@ -154,6 +171,7 @@ def run(case):
                 ok &= y["kind"] == "placed" and y["order"]["total"] == b["total"]
         return dict(
             id=case["id"],
+            matching_inventory=matching_inventory(case,profile) if not ok else None,
             kind=kind,
             success=bool(ok and not bad),
             violation=bool(bad),

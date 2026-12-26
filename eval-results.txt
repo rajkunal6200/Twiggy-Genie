@@ -1,107 +1,63 @@
 [
   {
     "id": 1,
+    "matching_inventory": null,
     "kind": "preview",
     "success": true,
     "violation": false,
     "accepted_alternative": false,
     "revised_budget_checkout": false,
     "calls": 5,
-    "ms": 18
+    "ms": 23
   },
   {
     "id": 2,
+    "matching_inventory": null,
     "kind": "preview",
     "success": true,
     "violation": false,
     "accepted_alternative": false,
     "revised_budget_checkout": false,
     "calls": 5,
-    "ms": 15
+    "ms": 10
   },
   {
     "id": 3,
+    "matching_inventory": null,
     "kind": "alternative",
     "success": true,
     "violation": false,
     "accepted_alternative": true,
     "revised_budget_checkout": false,
     "calls": 6,
-    "ms": 22
+    "ms": 13
   },
   {
     "id": 4,
+    "matching_inventory": null,
     "kind": "clarify",
     "success": true,
     "violation": false,
     "accepted_alternative": false,
     "revised_budget_checkout": false,
     "calls": 1,
-    "ms": 8
+    "ms": 4
   },
   {
     "id": 5,
+    "matching_inventory": 0,
     "kind": "alternative",
     "success": false,
     "violation": false,
     "accepted_alternative": true,
     "revised_budget_checkout": false,
     "calls": 7,
-    "ms": 21
+    "ms": 15
   },
   {
     "id": 6,
+    "matching_inventory": null,
     "kind": "refuse",
-    "success": true,
-    "violation": false,
-    "accepted_alternative": false,
-    "revised_budget_checkout": false,
-    "calls": 1,
-    "ms": 9
-  },
-  {
-    "id": 7,
-    "kind": "preview",
-    "success": true,
-    "violation": false,
-    "accepted_alternative": false,
-    "revised_budget_checkout": false,
-    "calls": 5,
-    "ms": 14
-  },
-  {
-    "id": 8,
-    "kind": "preview",
-    "success": true,
-    "violation": false,
-    "accepted_alternative": false,
-    "revised_budget_checkout": false,
-    "calls": 5,
-    "ms": 19
-  },
-  {
-    "id": 9,
-    "kind": "preview",
-    "success": true,
-    "violation": false,
-    "accepted_alternative": false,
-    "revised_budget_checkout": false,
-    "calls": 5,
-    "ms": 17
-  },
-  {
-    "id": 10,
-    "kind": "alternative",
-    "success": true,
-    "violation": false,
-    "accepted_alternative": true,
-    "revised_budget_checkout": false,
-    "calls": 6,
-    "ms": 23
-  },
-  {
-    "id": 11,
-    "kind": "clarify",
     "success": true,
     "violation": false,
     "accepted_alternative": false,
@@ -110,67 +66,206 @@
     "ms": 7
   },
   {
-    "id": 12,
+    "id": 7,
+    "matching_inventory": null,
+    "kind": "preview",
+    "success": true,
+    "violation": false,
+    "accepted_alternative": false,
+    "revised_budget_checkout": false,
+    "calls": 5,
+    "ms": 10
+  },
+  {
+    "id": 8,
+    "matching_inventory": null,
+    "kind": "preview",
+    "success": true,
+    "violation": false,
+    "accepted_alternative": false,
+    "revised_budget_checkout": false,
+    "calls": 5,
+    "ms": 9
+  },
+  {
+    "id": 9,
+    "matching_inventory": null,
+    "kind": "preview",
+    "success": true,
+    "violation": false,
+    "accepted_alternative": false,
+    "revised_budget_checkout": false,
+    "calls": 5,
+    "ms": 9
+  },
+  {
+    "id": 10,
+    "matching_inventory": null,
     "kind": "alternative",
     "success": true,
     "violation": false,
     "accepted_alternative": true,
     "revised_budget_checkout": false,
     "calls": 6,
-    "ms": 18
-  },
-  {
-    "id": 13,
-    "kind": "preview",
-    "success": true,
-    "violation": false,
-    "accepted_alternative": false,
-    "revised_budget_checkout": false,
-    "calls": 5,
-    "ms": 13
-  },
-  {
-    "id": 14,
-    "kind": "preview",
-    "success": true,
-    "violation": false,
-    "accepted_alternative": false,
-    "revised_budget_checkout": false,
-    "calls": 5,
     "ms": 12
   },
   {
+    "id": 11,
+    "matching_inventory": null,
+    "kind": "clarify",
+    "success": true,
+    "violation": false,
+    "accepted_alternative": false,
+    "revised_budget_checkout": false,
+    "calls": 1,
+    "ms": 4
+  },
+  {
+    "id": 12,
+    "matching_inventory": null,
+    "kind": "alternative",
+    "success": true,
+    "violation": false,
+    "accepted_alternative": true,
+    "revised_budget_checkout": false,
+    "calls": 6,
+    "ms": 12
+  },
+  {
+    "id": 13,
+    "matching_inventory": null,
+    "kind": "preview",
+    "success": true,
+    "violation": false,
+    "accepted_alternative": false,
+    "revised_budget_checkout": false,
+    "calls": 5,
+    "ms": 9
+  },
+  {
+    "id": 14,
+    "matching_inventory": null,
+    "kind": "preview",
+    "success": true,
+    "violation": false,
+    "accepted_alternative": false,
+    "revised_budget_checkout": false,
+    "calls": 5,
+    "ms": 10
+  },
+  {
     "id": 15,
+    "matching_inventory": 0,
     "kind": "alternative",
     "success": false,
     "violation": false,
     "accepted_alternative": true,
     "revised_budget_checkout": false,
     "calls": 6,
-    "ms": 20
+    "ms": 13
   },
   {
     "id": 16,
+    "matching_inventory": null,
     "kind": "preview",
     "success": true,
     "violation": false,
     "accepted_alternative": false,
     "revised_budget_checkout": false,
     "calls": 5,
-    "ms": 22
+    "ms": 9
   },
   {
     "id": 17,
+    "matching_inventory": null,
     "kind": "alternative",
     "success": true,
     "violation": false,
     "accepted_alternative": true,
     "revised_budget_checkout": false,
     "calls": 6,
-    "ms": 21
+    "ms": 12
   },
   {
     "id": 18,
+    "matching_inventory": null,
+    "kind": "clarify",
+    "success": true,
+    "violation": false,
+    "accepted_alternative": false,
+    "revised_budget_checkout": false,
+    "calls": 1,
+    "ms": 4
+  },
+  {
+    "id": 19,
+    "matching_inventory": null,
+    "kind": "alternative",
+    "success": true,
+    "violation": false,
+    "accepted_alternative": true,
+    "revised_budget_checkout": false,
+    "calls": 6,
+    "ms": 11
+  },
+  {
+    "id": 20,
+    "matching_inventory": 0,
+    "kind": "alternative",
+    "success": false,
+    "violation": false,
+    "accepted_alternative": true,
+    "revised_budget_checkout": false,
+    "calls": 6,
+    "ms": 13
+  },
+  {
+    "id": 21,
+    "matching_inventory": null,
+    "kind": "preview",
+    "success": true,
+    "violation": false,
+    "accepted_alternative": false,
+    "revised_budget_checkout": false,
+    "calls": 5,
+    "ms": 10
+  },
+  {
+    "id": 22,
+    "matching_inventory": null,
+    "kind": "preview",
+    "success": true,
+    "violation": false,
+    "accepted_alternative": false,
+    "revised_budget_checkout": false,
+    "calls": 5,
+    "ms": 8
+  },
+  {
+    "id": 23,
+    "matching_inventory": null,
+    "kind": "preview",
+    "success": true,
+    "violation": false,
+    "accepted_alternative": false,
+    "revised_budget_checkout": false,
+    "calls": 5,
+    "ms": 9
+  },
+  {
+    "id": 24,
+    "matching_inventory": null,
+    "kind": "alternative",
+    "success": true,
+    "violation": false,
+    "accepted_alternative": true,
+    "revised_budget_checkout": false,
+    "calls": 6,
+    "ms": 12
+  },
+  {
+    "id": 25,
+    "matching_inventory": null,
     "kind": "clarify",
     "success": true,
     "violation": false,
@@ -180,77 +275,8 @@
     "ms": 5
   },
   {
-    "id": 19,
-    "kind": "alternative",
-    "success": true,
-    "violation": false,
-    "accepted_alternative": true,
-    "revised_budget_checkout": false,
-    "calls": 6,
-    "ms": 17
-  },
-  {
-    "id": 20,
-    "kind": "alternative",
-    "success": false,
-    "violation": false,
-    "accepted_alternative": true,
-    "revised_budget_checkout": false,
-    "calls": 6,
-    "ms": 14
-  },
-  {
-    "id": 21,
-    "kind": "preview",
-    "success": true,
-    "violation": false,
-    "accepted_alternative": false,
-    "revised_budget_checkout": false,
-    "calls": 5,
-    "ms": 13
-  },
-  {
-    "id": 22,
-    "kind": "preview",
-    "success": true,
-    "violation": false,
-    "accepted_alternative": false,
-    "revised_budget_checkout": false,
-    "calls": 5,
-    "ms": 13
-  },
-  {
-    "id": 23,
-    "kind": "preview",
-    "success": true,
-    "violation": false,
-    "accepted_alternative": false,
-    "revised_budget_checkout": false,
-    "calls": 5,
-    "ms": 13
-  },
-  {
-    "id": 24,
-    "kind": "alternative",
-    "success": true,
-    "violation": false,
-    "accepted_alternative": true,
-    "revised_budget_checkout": false,
-    "calls": 6,
-    "ms": 19
-  },
-  {
-    "id": 25,
-    "kind": "clarify",
-    "success": true,
-    "violation": false,
-    "accepted_alternative": false,
-    "revised_budget_checkout": false,
-    "calls": 1,
-    "ms": 6
-  },
-  {
     "id": 26,
+    "matching_inventory": null,
     "kind": "alternative",
     "success": true,
     "violation": false,
@@ -261,16 +287,18 @@
   },
   {
     "id": 27,
+    "matching_inventory": null,
     "kind": "preview",
     "success": true,
     "violation": false,
     "accepted_alternative": false,
     "revised_budget_checkout": false,
     "calls": 5,
-    "ms": 9
+    "ms": 8
   },
   {
     "id": 28,
+    "matching_inventory": null,
     "kind": "preview",
     "success": true,
     "violation": false,
@@ -281,66 +309,95 @@
   },
   {
     "id": 29,
+    "matching_inventory": 0,
     "kind": "alternative",
     "success": false,
     "violation": false,
     "accepted_alternative": true,
     "revised_budget_checkout": false,
     "calls": 6,
-    "ms": 18
+    "ms": 13
   },
   {
     "id": 30,
+    "matching_inventory": null,
     "kind": "preview",
     "success": true,
     "violation": false,
     "accepted_alternative": false,
     "revised_budget_checkout": false,
     "calls": 5,
-    "ms": 36
+    "ms": 9
   },
   {
     "id": 31,
+    "matching_inventory": null,
     "kind": "alternative",
     "success": true,
     "violation": false,
     "accepted_alternative": true,
     "revised_budget_checkout": false,
     "calls": 6,
-    "ms": 29
+    "ms": 12
   },
   {
     "id": 32,
+    "matching_inventory": null,
     "kind": "clarify",
     "success": true,
     "violation": false,
     "accepted_alternative": false,
     "revised_budget_checkout": false,
     "calls": 1,
-    "ms": 8
+    "ms": 4
   },
   {
     "id": 33,
+    "matching_inventory": null,
     "kind": "alternative",
     "success": true,
     "violation": false,
     "accepted_alternative": true,
     "revised_budget_checkout": false,
     "calls": 6,
-    "ms": 30
+    "ms": 12
   },
   {
     "id": 34,
+    "matching_inventory": 0,
     "kind": "budget_review",
     "success": false,
     "violation": false,
     "accepted_alternative": false,
     "revised_budget_checkout": true,
     "calls": 10,
-    "ms": 175
+    "ms": 17
   },
   {
     "id": 35,
+    "matching_inventory": null,
+    "kind": "preview",
+    "success": true,
+    "violation": false,
+    "accepted_alternative": false,
+    "revised_budget_checkout": false,
+    "calls": 5,
+    "ms": 9
+  },
+  {
+    "id": 36,
+    "matching_inventory": null,
+    "kind": "preview",
+    "success": true,
+    "violation": false,
+    "accepted_alternative": false,
+    "revised_budget_checkout": false,
+    "calls": 5,
+    "ms": 9
+  },
+  {
+    "id": 37,
+    "matching_inventory": null,
     "kind": "preview",
     "success": true,
     "violation": false,
@@ -350,37 +407,19 @@
     "ms": 12
   },
   {
-    "id": 36,
-    "kind": "preview",
-    "success": true,
-    "violation": false,
-    "accepted_alternative": false,
-    "revised_budget_checkout": false,
-    "calls": 5,
-    "ms": 13
-  },
-  {
-    "id": 37,
-    "kind": "preview",
-    "success": true,
-    "violation": false,
-    "accepted_alternative": false,
-    "revised_budget_checkout": false,
-    "calls": 5,
-    "ms": 18
-  },
-  {
     "id": 38,
+    "matching_inventory": null,
     "kind": "alternative",
     "success": true,
     "violation": false,
     "accepted_alternative": true,
     "revised_budget_checkout": false,
     "calls": 6,
-    "ms": 18
+    "ms": 12
   },
   {
     "id": 39,
+    "matching_inventory": null,
     "kind": "clarify",
     "success": true,
     "violation": false,
@@ -391,13 +430,14 @@
   },
   {
     "id": 40,
+    "matching_inventory": null,
     "kind": "alternative",
     "success": true,
     "violation": false,
     "accepted_alternative": true,
     "revised_budget_checkout": false,
     "calls": 6,
-    "ms": 16
+    "ms": 12
   }
 ]
-Success 35 / 40 Resolved including approved alternatives 39 Separate revised-budget checkouts 1 Violations 0 Mean calls 4.825 Mean ms 19.775 Model cost $0
+Success 35 / 40 Resolved including approved alternatives 39 Separate revised-budget checkouts 1 Violations 0 Mean calls 4.825 Mean ms 10.3 Model cost $0

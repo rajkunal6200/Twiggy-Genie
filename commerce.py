@@ -189,32 +189,56 @@ def tx(lock_user=True, *, readonly=False):
         c.close()
 
 
-with tx() as c:
-    sequence = ", rowid bigserial" if pool else ""
-    c.execute(
-        """create table if not exists users(id text primary key,email text unique,password text,
-        profile text,cart text default '{}',ticket text,expiry bigint,extra integer default 0)"""
-    )
-    c.execute(
-        "create table if not exists sessions(hash text primary key,uid text,expires bigint)"
-    )
-    c.execute(
-        f"""create table if not exists orders(id text primary key,uid text,created bigint,
-        snapshot text,cancelled integer default 0{sequence})"""
-    )
-    c.execute("create index if not exists owner on orders(uid,created)")
-    if pool:
-        fields = {
-            r[0]
-            for r in c.execute(
-                "select column_name from information_schema.columns where table_schema=current_schema() and table_name='users'"
-            )
-        }
-    else:
-        fields = {r[1] for r in c.execute("pragma table_info(users)")}
-    for name in ["rules", "invite", "invite_until", "proposal"]:
-        if name not in fields:
-            c.execute(f"alter table users add column {name} text")
+def schema_ready(c):
+    # One indexed metadata check on an existing database instead of repeated DDL.
+    if not pool:
+        return False
+    return c.execute("""
+        select to_regclass('sessions') is not null
+           and to_regclass('orders') is not null
+           and to_regclass('owner') is not null
+           and (select count(*) from pg_attribute
+                where attrelid=to_regclass('users') and not attisdropped
+                  and attname in ('invite','invite_until','proposal','rules'))=4
+    """).fetchone()[0]
+
+
+def initialise():
+    with tx() as c:
+        if schema_ready(c):
+            return
+        if pool:
+            c.execute("select pg_advisory_xact_lock(28377651)")
+            if schema_ready(c):
+                return
+        sequence = ", rowid bigserial" if pool else ""
+        c.execute(
+            """create table if not exists users(id text primary key,email text unique,password text,
+            profile text,cart text default '{}',ticket text,expiry bigint,extra integer default 0)"""
+        )
+        c.execute(
+            "create table if not exists sessions(hash text primary key,uid text,expires bigint)"
+        )
+        c.execute(
+            f"""create table if not exists orders(id text primary key,uid text,created bigint,
+            snapshot text,cancelled integer default 0{sequence})"""
+        )
+        c.execute("create index if not exists owner on orders(uid,created)")
+        if pool:
+            fields = {
+                r[0]
+                for r in c.execute(
+                    "select column_name from information_schema.columns where table_schema=current_schema() and table_name='users'"
+                )
+            }
+        else:
+            fields = {r[1] for r in c.execute("pragma table_info(users)")}
+        for name in ["rules", "invite", "invite_until", "proposal"]:
+            if name not in fields:
+                c.execute(f"alter table users add column {name} text")
+
+
+initialise()
 
 
 def restrictions(c):
