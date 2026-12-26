@@ -8,6 +8,42 @@ A simulated food ordering service for MCP clients and a responsive web chat. Pyt
 
 Remote MCP URL is `https://twiggy-genie-phi-gules.vercel.app/mcp`. POST the sample profile below to `https://twiggy-genie-phi-gules.vercel.app/api/eval/token` for a fresh test identity. Allow time for the free service to wake up.
 
+## Reviewer quick start
+
+Open the [live app](https://twiggy-genie-phi-gules.vercel.app) in a private window. The guest session needs no login. Ask “Spicy vegetarian food under ₹300, no peanuts”. Review the cart and say “yes” only if you want a simulated order. No money or real delivery is involved.
+
+### Setup and environment
+
+Follow [Start here](#start-here) for Python installation and startup. The default local database is SQLite. [.env.example](.env.example) documents optional variables. To use a file, copy it to `.env`, install `python-dotenv` and start with `python -m uvicorn app:app --env-file .env --port 8000`. Otherwise export variables in the shell before launch. Use a private DATABASE_URL on Vercel. Never put credentials into the example file.
+
+### Test logins
+
+- **Guest** — open a new private window for a separate test identity. No password is required.
+- **Registered user** — choose Sign in → Create account. Use a fresh fictional address such as `review-<unique-id>@example.invalid` and a new password of at least eight characters. Sign out and log back in with the same pair. There is no shared account that could expose another reviewer's cart.
+- **MCP client** — see [MCP client](#mcp-client) for the exact POST request. The evaluation endpoint creates a new user each time. Keep the returned token private.
+
+### Feature status
+
+| Area | Implementation and verification |
+| --- | --- |
+| M1 | Signup, login, user profiles, isolated carts and orders. Local account tests and live guest access checked. |
+| M2 | 120 restaurants, 3,000 dishes, six cities. Filters, distance-based ETA, closed-restaurant checks and simulated delivery. |
+| M3 | All eight typed tools via authenticated Streamable HTTP at `/mcp`. Tested with the official Python client. |
+| M4 | Streaming Genie, visible tool calls, comparisons, quantity edits and swaps. The hosted planner combines TF-IDF retrieval and explicit rules. Unfamiliar wording can require clarification. |
+| M5 | Server-side diet, allergen and spending checks. Expiring, single-use confirmation and second approval above budget or ₹2,000. |
+| M6 | 40 supplied intents. 35 exact, 39 including approved substitutions, zero detected constraint violations. Details in [Verification and results](#verification-and-results). |
+| Extras | Preference history, SSE tracking, group links, mood, Hinglish, voice and accessibility controls. Speech depends on the device and browser. Discounts and locations are demo data. |
+
+### AI usage log
+
+| Stage | Assistance and checks |
+| --- | --- |
+| Planning and development | I used ChatGPT and Codex to interpret the brief, design the architecture, generate and revise Python, JavaScript, CSS and documentation, and troubleshoot deployment. |
+| Evaluation and debugging | AI assistance helped write tests, analyse missed intents, fix incorrect dish matching, check mobile cart interactions and run SDK and load tests. The original dataset and failed cases remain visible. |
+| Runtime | The hosted search model uses menu names and authored phrases. Optional local SmolLM2 ranking and Ollama search are separate. No hosted generative LLM is required. Commerce code owns validation and checkout. |
+
+See [architecture, data model and trade-offs](ARCHITECTURE.md) and [walkthrough notes](WALKTHROUGH.md).
+
 ## Voice, mood and accessibility
 
 Use Voice & access or Alt+V. Choose an installed device voice and reading speed, turn on spoken replies or increase contrast. Alt+M starts or stops microphone input, Alt+B reads the cart, Alt+R repeats the last reply and Escape stops speech. A screen reader can use the first keyboard shortcut button and the live status region. Try “read cart”, “help” or “compare options” followed by “pick the fastest”. Hindi and Hinglish recognition depend on the browser. Responses are in English. Audio controls were tested with simulated browser voices.

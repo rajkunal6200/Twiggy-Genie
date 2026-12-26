@@ -1,5 +1,41 @@
 # Architecture and walkthrough
 
+## Component diagram
+
+```mermaid
+flowchart TD
+    Web["Browser and live cart"] -->|HTTPS| API["FastAPI and bearer authentication"]
+    External["External MCP client"] -->|Streamable HTTP at /mcp| API
+    API -->|Chat| Genie["Genie planner and TF-IDF retrieval"]
+    API -->|Tool request| Tools["MCP tool registry"]
+    Genie -->|In-process tool call| Tools
+    Tools --> Commerce["Commerce rules and transactions"]
+    Commerce --> Catalog["CSV catalogue in memory"]
+    Commerce --> DB[("PostgreSQL or SQLite")]
+    API -->|Profile and session access| DB
+    API -->|Chat stream and order events| Web
+```
+
+## Data model
+
+| Entity | Key and relationships | Data and lifetime |
+| --- | --- | --- |
+| Restaurant | `id` | City, coordinates, hours, open status, cuisine and rating. Loaded from the seed catalogue. |
+| Dish | `id`, `restaurant_id` → Restaurant | Price, preparation, dietary labels, allergens, spice and rating. |
+| User | `users.id`, unique email when registered | Password hash, profile JSON and one active cart keyed by dish ID. Rules, pending proposal, ticket digest, expiry, second approval and group invite belong to this row. |
+| Session | `sessions.hash`, `uid` → User | Digest of a bearer token and expiry. Logout deletes the session. |
+| Order | `orders.id`, `uid` → User | Creation time, immutable price and item snapshot, cancellation flag. The simulator derives progress from elapsed time. |
+
+The arrows describe application relationships. Ownership checks use the authenticated user ID. The catalogue lives outside the SQL tables. Guests have no email or password.
+
+## Trade-offs
+
+- **One service and shared tools** keep browser and external checkout rules consistent. Python imports and a sleeping database can still delay cold starts.
+- **One JSON cart per user** keeps edits and ticket invalidation in one transaction. Simultaneous edits to the same cart must be serialized. A stale quantity update is rejected.
+- **Local retrieval** keeps inference costs low and avoids sending profiles to a hosted LLM. It handles a narrower range of language than a generative model.
+- **Derived order states and SSE** avoid a dedicated background queue for the simulator. Real deliveries would require durable courier events and reconnect handling.
+- **Worker-local throttling** limits bursts per process. A multi-instance deployment needs coordinated edge limits. The bounded production check does not establish large-scale capacity.
+
 ## One policy boundary
 
 The browser uses same-origin FastAPI routes. Genie invokes the MCP SDK's registered tools in process. Remote clients use the SDK's stateless Streamable HTTP app at /mcp. Both paths call the same typed functions in commerce.py. The chat transport emits NDJSON. The tracking endpoint emits SSE. All dynamic catalogue and chat text is rendered as text nodes.
